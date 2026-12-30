@@ -5,17 +5,18 @@
 #include <ESP8266WebServer.h>
 #include <ESP8266WiFi.h>
 #include <PubSubClient.h>
+#include "web_ui.h"
 
 // ============================================================
 //  Phicomm S7 Body Fat Scale — ESP8266 Replacement Firmware
-//  v1.0  —  Home Assistant MQTT Integration
+//  v1.1.0 — Multi-User Auto-Recognition & Modern Responsive Web UI
 //
 //  Features: Weight / Impedance / Body Fat / Water / BMI /
-//            Fat-Free Mass / BMR / Muscle / Bone Mass
+//            Fat-Free Mass / BMR / Muscle / Bone Mass / Multi-User
 //  Hardware: CS1258 BIA AFE + MCU UART + Heater + Web UI
 //  License:  MIT
 // ============================================================
-#define FW_VERSION "1.0.1"
+#define FW_VERSION "1.1.0"
 
 #if __has_include("config.h")
 #include "config.h"
@@ -32,7 +33,9 @@ static constexpr uint8_t PIN_CS  = 16;
 static constexpr uint8_t PIN_CLK = 14;
 static constexpr uint8_t PIN_DIO = 12;
 
-static constexpr uint32_t EEPROM_MAGIC      = 0x53375631; // S7V1
+static constexpr uint32_t EEPROM_MAGIC      = 0x53375632; // S7V2 (multi-user)
+static constexpr uint8_t  MAX_USERS         = 8;
+static constexpr uint8_t  HIST_MAX          = 12;
 static constexpr uint16_t DEFAULT_CAL_OFFSET = 1100;
 static constexpr uint32_t MQTT_RECONNECT_MS  = 5000;
 static constexpr uint32_t WIFI_RETRY_MS      = 10000;
@@ -47,6 +50,22 @@ WiFiClient   wifiClient;
 PubSubClient mqtt(wifiClient);
 ESP8266WebServer  web(80);
 ESP8266HTTPUpdateServer httpUpdater;
+
+struct UserProfile {
+  uint8_t enabled;
+  char    name[20];
+  uint8_t male;
+  uint8_t age;
+  float   heightM;
+  float   lastWeight;
+};
+
+struct HistEntry {
+  char  user[20];
+  float weightKg;
+  float fatPct;
+  float bmi;
+};
 
 struct Config {
   uint32_t magic;
@@ -70,6 +89,11 @@ struct Config {
   int8_t   heaterPin;
   uint8_t  heaterHigh;
   uint16_t heaterMaxSec;
+  // Multi-user fields
+  uint8_t     activeUser;
+  uint8_t     autoIdentify;
+  float       matchTolKg;
+  UserProfile users[MAX_USERS];
 };
 
 struct McuFrame { uint8_t buf[UART_MAX_FRAME]; uint8_t pos, expected; bool synced; };
@@ -94,7 +118,12 @@ struct Meas {
   float    bmi, ffmKg, fatPct, waterPct, bmr;
   float    musKg, musPct, boneKg;
   uint32_t lastImpedMs, lastScanDurMs;
+  bool     userMatched;
+  char     matchedName[20];
 };
+
+static HistEntry histBuf[HIST_MAX];
+static uint8_t   histCount = 0;
 
 Config cfg; Meas m; McuFrame rx;
 uint32_t lastMqttMs, lastWifiMs, heaterOffMs;
@@ -109,17 +138,6 @@ static float    stableWeight     = 0;
 static uint32_t weightStableSince= 0;
 
 static void cpStr(char *d, size_t n, const char *s) { snprintf(d, n, "%s", s ? s : ""); }
-
-static String esc(const String &s) {
-  String o; o.reserve(s.length() + 8);
-  for (unsigned i = 0; i < s.length(); i++) {
-    char c = s[i];
-    if (c == '&') o += F("&amp;"); else if (c == '<') o += F("&lt;");
-    else if (c == '>') o += F("&gt;"); else if (c == '"') o += F("&quot;");
-    else o += c;
-  }
-  return o;
-}
 
 static String topicBase() { return String("s7/") + S7_DEVICE_ID; }
 
@@ -470,19 +488,104 @@ static void uartPoll() {
 // ============================================================
 //  Config
 // ============================================================
+static String jsonEsc(const char *s) {
+  String o; if (!s) return o;
+  for (const char *p = s; *p; p++) {
+    unsigned char c = (unsigned char)*p;
+    if (c == '"' || c == '\\') { o += '\\'; o += (char)c; }
+    else if (c >= 0x20) o += (char)c;
+  }
+  return o;
+}
+
+static void syncActiveUserFields() {
+  if (cfg.activeUser >= MAX_USERS || !cfg.users[cfg.activeUser].enabled) {
+    cfg.activeUser = 0;
+    for (uint8_t i = 0; i < MAX_USERS; i++) {
+      if (cfg.users[i].enabled) { cfg.activeUser = i; break; }
+    }
+  }
+  UserProfile &u = cfg.users[cfg.activeUser];
+  cfg.male = u.male;
+  cfg.age = u.age;
+  cfg.heightM = u.heightM;
+  if (!m.matchedName[0]) cpStr(m.matchedName, sizeof(m.matchedName), u.name);
+}
+
+static void identifyUser(float w) {
+  if (!cfg.autoIdentify) {
+    syncActiveUserFields();
+    m.userMatched = true;
+    cpStr(m.matchedName, sizeof(m.matchedName), cfg.users[cfg.activeUser].name);
+    return;
+  }
+  int8_t bestIdx = -1;
+  float bestDiff = 9999.0f;
+  bool anyHasWeight = false;
+  for (uint8_t i = 0; i < MAX_USERS; i++) {
+    if (!cfg.users[i].enabled) continue;
+    if (cfg.users[i].lastWeight > 1.0f) {
+      anyHasWeight = true;
+      float d = fabsf(w - cfg.users[i].lastWeight);
+      if (d <= cfg.matchTolKg && d < bestDiff) {
+        bestDiff = d;
+        bestIdx = (int8_t)i;
+      }
+    }
+  }
+  if (bestIdx >= 0) {
+    cfg.activeUser = (uint8_t)bestIdx;
+    syncActiveUserFields();
+    m.userMatched = true;
+    cpStr(m.matchedName, sizeof(m.matchedName), cfg.users[bestIdx].name);
+  } else if (!anyHasWeight) {
+    syncActiveUserFields();
+    m.userMatched = true;
+    cpStr(m.matchedName, sizeof(m.matchedName), cfg.users[cfg.activeUser].name);
+  } else {
+    syncActiveUserFields();
+    m.userMatched = false;
+    cpStr(m.matchedName, sizeof(m.matchedName), "\xe8\xae\xbf\xe5\xae\xa2"); // 访客
+  }
+}
+
+static void pushHistory(float w) {
+  if (histCount >= HIST_MAX) {
+    memmove(&histBuf[1], &histBuf[0], sizeof(HistEntry) * (HIST_MAX - 1));
+  } else {
+    if (histCount > 0) memmove(&histBuf[1], &histBuf[0], sizeof(HistEntry) * histCount);
+    histCount++;
+  }
+  cpStr(histBuf[0].user, sizeof(histBuf[0].user), m.matchedName[0] ? m.matchedName : cfg.users[cfg.activeUser].name);
+  histBuf[0].weightKg = w;
+  histBuf[0].fatPct = m.fatPct;
+  histBuf[0].bmi = m.bmi;
+}
+
 static void saveConfig() { EEPROM.put(0, cfg); EEPROM.commit(); }
 static void loadConfig() {
-  EEPROM.begin(512); EEPROM.get(0, cfg);
+  EEPROM.begin(1024); EEPROM.get(0, cfg);
   if (cfg.magic != EEPROM_MAGIC) {
     memset(&cfg, 0, sizeof(cfg)); cfg.magic = EEPROM_MAGIC;
     cfg.mqttPort = 1883;
-    cfg.male = 1; cfg.age = 25; cfg.heightM = 1.75f;
+    cfg.male = 1; cfg.age = 28; cfg.heightM = 1.75f;
     cfg.mcuBaud = 115200; cfg.weightHi = 0; cfg.weightLo = 1;
     cfg.weightDiv = 100; cfg.weightOffset = 0;
     cfg.zScale = 1; cfg.zOffset = 0;
-    cfg.heaterPin = -1; cfg.heaterHigh = 1; cfg.heaterMaxSec = 60;
+    cfg.heaterPin = 13; cfg.heaterHigh = 1; cfg.heaterMaxSec = 60;
+    cfg.activeUser = 0;
+    cfg.autoIdentify = 1;
+    cfg.matchTolKg = 5.0f;
+    cfg.users[0].enabled = 1;
+    cpStr(cfg.users[0].name, sizeof(cfg.users[0].name), "\xe9\xbb\x98\xe8\xae\xa4\xe7\x94\xa8\xe6\x88\xb7"); // 默认用户
+    cfg.users[0].male = 1;
+    cfg.users[0].age = 28;
+    cfg.users[0].heightM = 1.75f;
+    cfg.users[0].lastWeight = 0.0f;
     saveConfig();
   }
+  if (cfg.matchTolKg < 1.0f || cfg.matchTolKg > 20.0f) cfg.matchTolKg = 5.0f;
+  syncActiveUserFields();
 }
 static void heaterSet(bool on) {
   if (cfg.heaterPin>=0&&cfg.heaterPin<=16) {
@@ -495,12 +598,13 @@ static void heaterSet(bool on) {
 // ============================================================
 //  MQTT
 // ============================================================
-static String stateJson() {
-  // Use last stable weight after stepping off so HA retains the reading
+static String stateJson(bool webExtra = false) {
   float wt = m.weightKg;
   if (wt < WEIGHT_ON_THRESH && stableWeight >= WEIGHT_ON_THRESH)
     wt = stableWeight;
-  char buf[1500];
+  const char *uname = m.matchedName[0] ? m.matchedName : cfg.users[cfg.activeUser].name;
+  String uEsc = jsonEsc(uname);
+  char buf[1600];
   snprintf(buf, sizeof(buf),
     "{\"weight_kg\":%.2f,\"weight_raw\":%u,"
     "\"mcu_alive\":%u,\"impedance_ohm\":%.1f,"
@@ -508,20 +612,37 @@ static String stateJson() {
     "\"bmi\":%.1f,\"fat_free_mass_kg\":%.2f,"
     "\"bmr_kcal\":%.0f,\"skeletal_muscle_percent\":%.1f,"
     "\"bone_mass_kg\":%.2f,\"body_res_ohm\":%u,"
-    "\"z1\":%u,\"z2\":%u,\"z3\":%u,\"z4\":%u,\"z5\":%u,"
-    "\"cs_ok\":%u,\"short_adc\":%lu,\"cal_a\":%lu,\"cal_b\":%lu,"
-    "\"scan_ms\":%lu,\"body_valid\":%u,\"heater\":%u,\"rssi\":%d,"
-    "\"age\":%u,\"height_m\":%.2f,\"sex\":\"%s\"}",
+    "\"cs_ok\":%u,\"scan_ms\":%lu,\"body_valid\":%u,\"heater\":%u,\"rssi\":%d,"
+    "\"age\":%u,\"height_m\":%.2f,\"sex\":\"%s\","
+    "\"user_name\":\"%s\",\"user_index\":%u,\"user_matched\":%u,\"auto_identify\":%u",
     wt, m.weightRaw, m.mcuAlive?1:0, m.zEffOhm,
     m.fatPct, m.waterPct, m.bmi, m.ffmKg, m.bmr, m.musPct,
-    m.boneKg, m.bodyRes, m.z1,m.z2,m.z3,m.z4,m.z5,
-    m.csOk?1:0,
-    (unsigned long)m.shortAdc,(unsigned long)m.calA,(unsigned long)m.calB,
+    m.boneKg, m.bodyRes, m.csOk?1:0,
     (unsigned long)m.lastScanDurMs, m.bodyValid?1:0, heaterOn?1:0,
     WiFi.status()==WL_CONNECTED?WiFi.RSSI():0,
     cfg.age, cfg.heightM,
-    cfg.male ? "\xe7\x94\xb7" : "\xe5\xa5\xb3"); // 男 / 女
-  return String(buf);
+    cfg.male ? "\xe7\x94\xb7" : "\xe5\xa5\xb3",
+    uEsc.c_str(), cfg.activeUser, m.userMatched?1:0, cfg.autoIdentify?1:0);
+  String out(buf);
+  if (webExtra) {
+    out += ",\"version\":\"" FW_VERSION "\",\"wifi_ok\":";
+    out += (WiFi.status()==WL_CONNECTED ? "1" : "0");
+    out += ",\"mqtt_ok\":"; out += (mqtt.connected() ? "1" : "0");
+    out += ",\"ip\":\""; out += (WiFi.status()==WL_CONNECTED ? WiFi.localIP().toString() : WiFi.softAPIP().toString());
+    out += "\",\"free_heap\":"; out += String(ESP.getFreeHeap());
+    out += ",\"measuring\":"; out += ((personOnScale && !measurementDone) ? "1" : "0");
+    out += ",\"history\":[";
+    for (uint8_t i = 0; i < histCount; i++) {
+      if (i) out += ',';
+      char hb[96];
+      snprintf(hb, sizeof(hb), "{\"u\":\"%s\",\"w\":%.2f,\"f\":%.1f,\"b\":%.1f}",
+        jsonEsc(histBuf[i].user).c_str(), histBuf[i].weightKg, histBuf[i].fatPct, histBuf[i].bmi);
+      out += hb;
+    }
+    out += "]";
+  }
+  out += "}";
+  return out;
 }
 
 static void pubEntity(const char *domain, const char *key, const char *json) {
@@ -650,11 +771,59 @@ static void pubDiscovery() {
     "%s}",
     S7_DEVICE_ID, state.c_str(), base.c_str(), dev);
   pubEntity("select", "sex", p);
+
+  // --- Sensor: current recognized user ---
+  snprintf(p, sizeof(p),
+    "{\"name\":\"\xe5\xbd\x93\xe5\x89\x8d\xe7\x94\xa8\xe6\x88\xb7\",\"unique_id\":\"%s_user_name\","
+    "\"state_topic\":\"%s\","
+    "\"value_template\":\"{{ value_json.user_name }}\","
+    "\"icon\":\"mdi:account-check\""
+    "%s}",
+    S7_DEVICE_ID, state.c_str(), dev);
+  pubEntity("sensor", "user_name", p);
+
+  // --- Switch: auto identify ---
+  snprintf(p, sizeof(p),
+    "{\"name\":\"\xe8\x87\xaa\xe5\x8a\xa8\xe8\xaf\x86\xe5\x88\xab\xe7\x94\xa8\xe6\x88\xb7\",\"unique_id\":\"%s_auto_identify\","
+    "\"state_topic\":\"%s\","
+    "\"command_topic\":\"%s/cmd/auto_identify\","
+    "\"value_template\":\"{{ 'ON' if value_json.auto_identify else 'OFF' }}\","
+    "\"payload_on\":\"ON\",\"payload_off\":\"OFF\","
+    "\"icon\":\"mdi:account-search\""
+    "%s}",
+    S7_DEVICE_ID, state.c_str(), base.c_str(), dev);
+  pubEntity("switch", "auto_identify", p);
+
+  // --- Select: active user ---
+  String opts = "[";
+  bool firstOpt = true;
+  for (uint8_t i = 0; i < MAX_USERS; i++) {
+    if (!cfg.users[i].enabled) continue;
+    if (!firstOpt) opts += ',';
+    opts += '"'; opts += jsonEsc(cfg.users[i].name); opts += '"';
+    firstOpt = false;
+  }
+  opts += "]";
+  snprintf(p, sizeof(p),
+    "{\"name\":\"\xe5\x88\x87\xe6\x8d\xa2\xe7\x94\xa8\xe6\x88\xb7\",\"unique_id\":\"%s_active_user\","
+    "\"state_topic\":\"%s\","
+    "\"command_topic\":\"%s/cmd/user\","
+    "\"value_template\":\"{{ value_json.user_name }}\","
+    "\"options\":%s,"
+    "\"icon\":\"mdi:account-switch\""
+    "%s}",
+    S7_DEVICE_ID, state.c_str(), base.c_str(), opts.c_str(), dev);
+  pubEntity("select", "active_user", p);
 }
 
-static void pubState() {
-  if (mqtt.connected())
-    mqtt.publish((topicBase()+"/state").c_str(), stateJson().c_str(), true);
+static void pubState(bool perUser = false) {
+  if (!mqtt.connected()) return;
+  String js = stateJson(false);
+  mqtt.publish((topicBase()+"/state").c_str(), js.c_str(), true);
+  if (perUser && m.userMatched) {
+    String ut = topicBase() + "/user/" + String(cfg.activeUser) + "/state";
+    mqtt.publish(ut.c_str(), js.c_str(), true);
+  }
 }
 
 static void mqttCb(char *topic, byte *payload, unsigned int length) {
@@ -671,19 +840,32 @@ static void mqttCb(char *topic, byte *payload, unsigned int length) {
   }
   else if (t == b + "/cmd/age") {
     int v = msg.toInt();
-    if (v >= 10 && v <= 99) { cfg.age = (uint8_t)v; saveConfig(); calcBodyComp(); pubState(); }
+    if (v >= 10 && v <= 99) { cfg.users[cfg.activeUser].age = (uint8_t)v; syncActiveUserFields(); saveConfig(); calcBodyComp(); pubState(); }
   }
   else if (t == b + "/cmd/height") {
     float v = msg.toFloat();
-    if (v > 3.0f) v /= 100.0f;  // accept cm (>3) or m (<3)
-    if (v >= 1.0f && v <= 2.5f) { cfg.heightM = v; saveConfig(); calcBodyComp(); pubState(); }
+    if (v > 3.0f) v /= 100.0f;
+    if (v >= 1.0f && v <= 2.5f) { cfg.users[cfg.activeUser].heightM = v; syncActiveUserFields(); saveConfig(); calcBodyComp(); pubState(); }
   }
   else if (t == b + "/cmd/sex") {
-    // Accept: "男", "male", "1" → male;  "女", "female", "0" → female
     if (msg == "\xe7\x94\xb7" || msg == "male" || msg == "1") {
-      cfg.male = 1; saveConfig(); calcBodyComp(); pubState();
+      cfg.users[cfg.activeUser].male = 1; syncActiveUserFields(); saveConfig(); calcBodyComp(); pubState();
     } else if (msg == "\xe5\xa5\xb3" || msg == "female" || msg == "0") {
-      cfg.male = 0; saveConfig(); calcBodyComp(); pubState();
+      cfg.users[cfg.activeUser].male = 0; syncActiveUserFields(); saveConfig(); calcBodyComp(); pubState();
+    }
+  }
+  else if (t == b + "/cmd/auto_identify") {
+    cfg.autoIdentify = (msg == "ON" || msg == "1") ? 1 : 0;
+    saveConfig(); pubState();
+  }
+  else if (t == b + "/cmd/user") {
+    for (uint8_t i = 0; i < MAX_USERS; i++) {
+      if (cfg.users[i].enabled && msg == String(cfg.users[i].name)) {
+        cfg.activeUser = i; syncActiveUserFields();
+        m.userMatched = true; cpStr(m.matchedName, sizeof(m.matchedName), cfg.users[i].name);
+        saveConfig(); calcBodyComp(); pubState();
+        break;
+      }
     }
   }
 }
@@ -731,208 +913,141 @@ static void setupOTA() {
 }
 
 // ============================================================
-//  Web UI
+//  Web UI & REST API
 // ============================================================
 static void handleRoot() {
-  String p; p.reserve(9500);
-  p+=F("<!DOCTYPE html><html><head><meta charset=utf-8>"
-       "<meta name=viewport content='width=device-width,initial-scale=1'>"
-       "<title>\xe6\x96\x90\xe8\xae\xaf S7 \xe4\xbd\x93\xe8\x84\x82\xe7\xa7\xa4</title><style>"
-       "*{box-sizing:border-box;margin:0;padding:0}"
-       "body{font-family:-apple-system,system-ui,'PingFang SC','Microsoft YaHei',sans-serif;"
-       "background:#f5f5f5;color:#333;line-height:1.6}"
-       ".wrap{max-width:800px;margin:0 auto;padding:16px}"
-       "header{background:#fff;padding:16px 20px;border-bottom:1px solid #e0e0e0;margin-bottom:16px;"
-       "border-radius:0 0 8px 8px;box-shadow:0 1px 3px rgba(0,0,0,.08)}"
-       "header h1{font-size:20px;font-weight:600;color:#1a1a1a}"
-       "header .sub{font-size:12px;color:#999;margin-top:2px}"
-       ".status{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px}"
-       ".status span{display:inline-flex;align-items:center;gap:4px}"
-       ".dot{width:8px;height:8px;border-radius:50%;display:inline-block}"
-       ".dot.on{background:#52c41a}.dot.off{background:#ff4d4f}"
-       ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:16px 0}"
-       ".card{background:#fff;border-radius:8px;padding:14px 16px;"
-       "box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid #f0f0f0}"
-       ".card .label{font-size:12px;color:#999;margin-bottom:4px}"
-       ".card .val{font-size:24px;font-weight:700;color:#1a1a1a}"
-       ".card .unit{font-size:13px;font-weight:400;color:#999;margin-left:2px}"
-       ".actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}"
-       "button,input[type=submit]{font:inherit;border-radius:6px;border:1px solid #d9d9d9;background:#fff;"
-       "color:#333;padding:8px 20px;cursor:pointer;font-size:14px;transition:all .2s}"
-       "button:hover,input[type=submit]:hover{border-color:#1677ff;color:#1677ff}"
-       ".btn-primary{background:#1677ff;color:#fff;border-color:#1677ff}"
-       ".btn-primary:hover{background:#4096ff}"
-       ".btn-danger{border-color:#ff4d4f;color:#ff4d4f}"
-       ".btn-danger:hover{background:#ff4d4f;color:#fff}"
-       ".section{background:#fff;border-radius:8px;padding:20px;"
-       "box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid #f0f0f0;margin-bottom:16px}"
-       ".section h2{font-size:16px;font-weight:600;color:#1a1a1a;padding-bottom:10px;"
-       "border-bottom:1px solid #f0f0f0;margin-bottom:14px}"
-       "label{display:block;margin-bottom:10px;font-size:14px;color:#666}"
-       "label span{display:block;margin-bottom:4px}"
-       "input,select{font:inherit;width:100%;border-radius:6px;border:1px solid #d9d9d9;"
-       "background:#fff;color:#333;padding:8px 12px;font-size:14px;transition:border .2s}"
-       "input:focus,select:focus{outline:none;border-color:#1677ff;box-shadow:0 0 0 2px rgba(22,119,255,.1)}"
-       ".row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}"
-       "@media(max-width:600px){.row2{grid-template-columns:1fr}}"
-       "details{margin-top:16px}summary{cursor:pointer;font-size:14px;color:#1677ff}"
-       "pre{background:#fafafa;padding:10px;border-radius:6px;overflow:auto;"
-       "font-size:11px;line-height:1.5;border:1px solid #f0f0f0;margin-top:8px;color:#666}"
-       "a{color:#1677ff;text-decoration:none}a:hover{text-decoration:underline}"
-       ".note{background:#fffbe6;border:1px solid #ffe58f;border-radius:6px;padding:10px 14px;"
-       "font-size:13px;color:#ad6800;margin:12px 0}"
-       "</style>"
-       "<script>"
-       "async function act(u){await fetch(u,{method:'POST'});location.reload()}"
-       "async function rf(){try{let r=await fetch('/api/state');let j=await r.json();"
-       "for(const k in j){let e=document.querySelector('[data-k=\"'+k+'\"]');if(e)e.textContent=j[k]}}catch(e){}}"
-       "setInterval(rf,2000);window.onload=rf;"
-       "</script></head><body>");
+  web.send_P(200, "text/html; charset=utf-8", WEB_UI_HTML);
+}
 
-  // Header
-  p+=F("<header><div class=wrap>"
-       "<h1>\xe6\x96\x90\xe8\xae\xaf S7 \xe4\xbd\x93\xe8\x84\x82\xe7\xa7\xa4</h1>"
-       "<div class=sub>\xe5\x9b\xba\xe4\xbb\xb6 v" FW_VERSION " \xc2\xb7 ");
-  if (WiFi.status()==WL_CONNECTED) p+=WiFi.localIP().toString();
-  else p+=F("\xe6\x9c\xaa\xe8\xbf\x9e\xe6\x8e\xa5");
-  p+=F("</div><div class=status>");
-  p+=F("<span><i class='dot "); p+=WiFi.status()==WL_CONNECTED?F("on"):F("off");
-  p+=F("'></i>WiFi</span>");
-  p+=F("<span><i class='dot "); p+=mqtt.connected()?F("on"):F("off");
-  p+=F("'></i>MQTT</span>");
-  p+=F("<span><i class='dot "); p+=m.mcuAlive?F("on"):F("off");
-  p+=F("'></i>MCU</span>");
-  p+=F("<span><i class='dot "); p+=m.csOk?F("on"):F("off");
-  p+=F("'></i>CS1258</span>");
-  p+=F("</div></div></header><div class=wrap>");
-
-  // Measurement cards
-  p+=F("<div class=grid>");
-  struct Card{const char*k,*l,*u;};
-  Card cards[]={
-    {"weight_kg",    "\xe4\xbd\x93\xe9\x87\x8d","kg"},
-    {"impedance_ohm","\xe9\x98\xbb\xe6\x8a\x97","\xce\xa9"},
-    {"body_fat_percent","\xe4\xbd\x93\xe8\x84\x82\xe7\x8e\x87","%"},
-    {"water_percent", "\xe6\xb0\xb4\xe5\x88\x86\xe7\x8e\x87","%"},
-    {"bmi",           "BMI",""},
-    {"fat_free_mass_kg","\xe5\x8e\xbb\xe8\x84\x82\xe4\xbd\x93\xe9\x87\x8d","kg"},
-    {"bmr_kcal",      "\xe5\x9f\xba\xe7\xa1\x80\xe4\xbb\xa3\xe8\xb0\xa2","kcal"},
-    {"skeletal_muscle_percent","\xe8\x82\x8c\xe8\x82\x89\xe7\x8e\x87","%"},
-    {"bone_mass_kg",  "\xe9\xaa\xa8\xe9\x87\x8f","kg"}
-  };
-  for(auto&c:cards){
-    p+=F("<div class=card><div class=label>"); p+=c.l;
-    p+=F("</div><div class=val><span data-k='"); p+=c.k;
-    p+=F("'>-</span>");
-    if(c.u[0]){ p+=F("<span class=unit>"); p+=c.u; p+=F("</span>"); }
-    p+=F("</div></div>");
+static void handleConfig() {
+  String o; o.reserve(1200);
+  o += "{\"ssid\":\""; o += jsonEsc(cfg.ssid);
+  o += "\",\"pass\":\""; o += jsonEsc(cfg.pass);
+  o += "\",\"mh\":\""; o += jsonEsc(cfg.mqttHost);
+  o += "\",\"mp\":"; o += String(cfg.mqttPort);
+  o += ",\"mu\":\""; o += jsonEsc(cfg.mqttUser);
+  o += "\",\"mw\":\""; o += jsonEsc(cfg.mqttPass);
+  o += "\",\"op\":\""; o += jsonEsc(cfg.otaPass);
+  o += "\",\"hp\":"; o += String(cfg.heaterPin);
+  o += ",\"hmax\":"; o += String(cfg.heaterMaxSec);
+  o += ",\"baud\":"; o += String(cfg.mcuBaud);
+  o += ",\"whi\":"; o += String(cfg.weightHi);
+  o += ",\"wlo\":"; o += String(cfg.weightLo);
+  o += ",\"wdiv\":"; o += String(cfg.weightDiv, 2);
+  o += ",\"woff\":"; o += String(cfg.weightOffset, 2);
+  o += ",\"zs\":"; o += String(cfg.zScale, 3);
+  o += ",\"zo\":"; o += String(cfg.zOffset, 1);
+  o += ",\"active\":"; o += String(cfg.activeUser);
+  o += ",\"auto\":"; o += String(cfg.autoIdentify ? 1 : 0);
+  o += ",\"tol\":"; o += String(cfg.matchTolKg, 1);
+  o += ",\"users\":[";
+  for (uint8_t i = 0; i < MAX_USERS; i++) {
+    if (i) o += ',';
+    const UserProfile &u = cfg.users[i];
+    char ub[140];
+    snprintf(ub, sizeof(ub),
+      "{\"idx\":%u,\"enabled\":%u,\"name\":\"%s\",\"male\":%u,\"age\":%u,\"heightM\":%.2f,\"lastWeight\":%.2f}",
+      i, u.enabled ? 1 : 0, jsonEsc(u.name).c_str(), u.male ? 1 : 0, u.age, u.heightM, u.lastWeight);
+    o += ub;
   }
-  p+=F("</div>");
+  o += "]}";
+  web.send(200, "application/json; charset=utf-8", o);
+}
 
-  // Action buttons
-  p+=F("<div class=actions>"
-       "<button class=btn-primary onclick=\"act('/impedance')\">\xe6\xb5\x8b\xe9\x87\x8f\xe9\x98\xbb\xe6\x8a\x97</button>"
-       "<button onclick=\"act('/heater?on=1')\">\xe5\xbc\x80\xe5\x90\xaf\xe5\x8a\xa0\xe7\x83\xad</button>"
-       "<button class=btn-danger onclick=\"act('/heater?on=0')\">\xe5\x85\xb3\xe9\x97\xad\xe5\x8a\xa0\xe7\x83\xad</button>"
-       "</div>");
-
-  // Debounce status hint
-  if (personOnScale && !measurementDone) {
-    p+=F("<div class=note>\xe8\xaf\xb7\xe4\xbf\x9d\xe6\x8c\x81\xe9\x9d\x99\xe6\xad\xa2\xef\xbc\x8c\xe6\xad\xa3\xe5\x9c\xa8\xe7\xad\x89\xe5\xbe\x85\xe4\xbd\x93\xe9\x87\x8d\xe7\xa8\xb3\xe5\xae\x9a\xe2\x80\xa6</div>"); // 请保持静止，正在等待体重稳定…
+static void handleUserApi() {
+  String op = web.arg("op");
+  if (op == "save") {
+    int idx = web.arg("idx").toInt();
+    if (idx < 0 || idx >= MAX_USERS) {
+      idx = -1;
+      for (uint8_t i = 0; i < MAX_USERS; i++) {
+        if (!cfg.users[i].enabled) { idx = i; break; }
+      }
+    }
+    if (idx < 0) { web.send(200, "text/plain", "FULL"); return; }
+    UserProfile &u = cfg.users[idx];
+    u.enabled = 1;
+    cpStr(u.name, sizeof(u.name), web.arg("name").c_str());
+    u.male = web.arg("sex").toInt() ? 1 : 0;
+    int age = web.arg("age").toInt();
+    u.age = (age >= 10 && age <= 99) ? (uint8_t)age : 28;
+    float ht = web.arg("ht").toFloat();
+    if (ht > 3.0f) ht /= 100.0f;
+    u.heightM = (ht >= 0.8f && ht <= 2.5f) ? ht : 1.75f;
+    float wt = web.arg("wt").toFloat();
+    if (wt >= 0.0f && wt <= 250.0f) u.lastWeight = wt;
+    syncActiveUserFields();
+    saveConfig();
+    if (mqtt.connected()) pubDiscovery();
+    calcBodyComp(); pubState();
+    web.send(200, "text/plain", "OK");
+    return;
   }
+  if (op == "del") {
+    int idx = web.arg("idx").toInt();
+    uint8_t cnt = 0;
+    for (uint8_t i = 0; i < MAX_USERS; i++) if (cfg.users[i].enabled) cnt++;
+    if (cnt > 1 && idx >= 0 && idx < MAX_USERS) {
+      memset(&cfg.users[idx], 0, sizeof(UserProfile));
+      syncActiveUserFields();
+      saveConfig();
+      if (mqtt.connected()) pubDiscovery();
+      web.send(200, "text/plain", "OK");
+      return;
+    }
+    web.send(200, "text/plain", "NO");
+    return;
+  }
+  if (op == "select") {
+    int idx = web.arg("idx").toInt();
+    if (idx >= 0 && idx < MAX_USERS && cfg.users[idx].enabled) {
+      cfg.activeUser = (uint8_t)idx;
+      syncActiveUserFields();
+      m.userMatched = true;
+      cpStr(m.matchedName, sizeof(m.matchedName), cfg.users[idx].name);
+      saveConfig();
+      calcBodyComp();
+      pubState();
+      web.send(200, "text/plain", "OK");
+      return;
+    }
+    web.send(200, "text/plain", "NO");
+    return;
+  }
+  if (op == "auto") {
+    cfg.autoIdentify = web.arg("val").toInt() ? 1 : 0;
+    saveConfig(); pubState();
+    web.send(200, "text/plain", "OK");
+    return;
+  }
+  if (op == "tol") {
+    float v = web.arg("val").toFloat();
+    if (v >= 1.0f && v <= 20.0f) { cfg.matchTolKg = v; saveConfig(); }
+    web.send(200, "text/plain", "OK");
+    return;
+  }
+  web.send(200, "text/plain", "NO");
+}
 
-  // Settings form
-  p+=F("<form method=post action=/save>");
-
-  // Profile
-  p+=F("<div class=section><h2>\xe7\x94\xa8\xe6\x88\xb7\xe8\xb5\x84\xe6\x96\x99</h2><div class=row2>");
-  p+=F("<label><span>\xe6\x80\xa7\xe5\x88\xab</span><select name=sex>"
-       "<option value=1"); if(cfg.male) p+=F(" selected"); p+=F(">\xe7\x94\xb7</option>"
-       "<option value=0"); if(!cfg.male) p+=F(" selected"); p+=F(">\xe5\xa5\xb3</option></select></label>");
-  p+=F("<label><span>\xe5\xb9\xb4\xe9\xbe\x84</span><input name=age type=number min=10 max=99 value='"); p+=String(cfg.age);
-  p+=F("'></label><label><span>\xe8\xba\xab\xe9\xab\x98 (m)</span><input name=ht type=number step=0.01 min=1.0 max=2.5 value='"); p+=String(cfg.heightM,2);
-  p+=F("'></label></div></div>");
-
-  // WiFi
-  p+=F("<div class=section><h2>WiFi \xe8\xae\xbe\xe7\xbd\xae</h2><div class=row2>");
-  p+=F("<label><span>SSID</span><input name=ssid value='"); p+=esc(cfg.ssid);
-  p+=F("'></label><label><span>\xe5\xaf\x86\xe7\xa0\x81</span><input name=pass type=password value='"); p+=esc(cfg.pass);
-  p+=F("'></label></div></div>");
-
-  // MQTT
-  p+=F("<div class=section><h2>MQTT \xe8\xae\xbe\xe7\xbd\xae</h2><div class=row2>");
-  p+=F("<label><span>\xe6\x9c\x8d\xe5\x8a\xa1\xe5\x99\xa8</span><input name=mh value='"); p+=esc(cfg.mqttHost);
-  p+=F("'></label><label><span>\xe7\xab\xaf\xe5\x8f\xa3</span><input name=mp type=number value='"); p+=String(cfg.mqttPort);
-  p+=F("'></label><label><span>\xe7\x94\xa8\xe6\x88\xb7\xe5\x90\x8d</span><input name=mu value='"); p+=esc(cfg.mqttUser);
-  p+=F("'></label><label><span>\xe5\xaf\x86\xe7\xa0\x81</span><input name=mw type=password value='"); p+=esc(cfg.mqttPass);
-  p+=F("'></label></div></div>");
-
-  // Heater
-  p+=F("<div class=section><h2>\xe5\x8a\xa0\xe7\x83\xad\xe5\x99\xa8</h2><div class=row2>");
-  p+=F("<label><span>GPIO \xe5\xbc\x95\xe8\x84\x9a (-1=\xe7\xa6\x81\xe7\x94\xa8)</span><input name=hp type=number min=-1 max=16 value='"); p+=String(cfg.heaterPin);
-  p+=F("'></label><label><span>\xe6\x9c\x80\xe5\xa4\xa7\xe5\x8a\xa0\xe7\x83\xad\xe6\x97\xb6\xe9\x97\xb4 (\xe7\xa7\x92)</span><input name=hmax type=number min=1 max=600 value='"); p+=String(cfg.heaterMaxSec);
-  p+=F("'></label></div></div>");
-
-  // OTA
-  p+=F("<div class=section><h2>\xe5\x9b\xba\xe4\xbb\xb6\xe5\x8d\x87\xe7\xba\xa7</h2>");
-  p+=F("<label><span>OTA \xe5\xaf\x86\xe7\xa0\x81</span><input name=op type=password value='"); p+=esc(cfg.otaPass);
-  p+=F("'></label><p style='margin-top:8px'><a href=/update>\xe7\xbd\x91\xe9\xa1\xb5\xe5\x8d\x87\xe7\xba\xa7 (Web Update)</a></p></div>");
-
-  // Save
-  p+=F("<div style='margin:20px 0'><input type=submit class=btn-primary value='"
-       "\xe4\xbf\x9d\xe5\xad\x98\xe8\xae\xbe\xe7\xbd\xae'></div></form>");
-
-  // Advanced (collapsible)
-  p+=F("<details><summary>\xe9\xab\x98\xe7\xba\xa7\xe8\xae\xbe\xe7\xbd\xae / \xe8\xb0\x83\xe8\xaf\x95\xe4\xbf\xa1\xe6\x81\xaf</summary>");
-
-  p+=F("<div class=section style='margin-top:12px'><h2>\xe4\xb8\xb2\xe5\x8f\xa3\xe6\xa0\xa1\xe5\x87\x86</h2>"
-       "<form method=post action=/save><div class=row2>");
-  p+=F("<label><span>\xe6\xb3\xa2\xe7\x89\xb9\xe7\x8e\x87</span><select name=baud>");
-  const uint32_t bauds[]={9600,19200,38400,57600,74880,115200};
-  for(auto b:bauds){p+=F("<option value=");p+=String(b);if(b==cfg.mcuBaud)p+=F(" selected");p+=">";p+=String(b);p+=F("</option>");}
-  p+=F("</select></label>");
-  p+=F("<label><span>\xe4\xbd\x93\xe9\x87\x8d\xe9\xab\x98\xe5\xad\x97\xe8\x8a\x82</span><input name=whi type=number value='"); p+=String(cfg.weightHi);
-  p+=F("'></label><label><span>\xe4\xbd\x93\xe9\x87\x8d\xe4\xbd\x8e\xe5\xad\x97\xe8\x8a\x82</span><input name=wlo type=number value='"); p+=String(cfg.weightLo);
-  p+=F("'></label><label><span>\xe9\x99\xa4\xe6\x95\xb0</span><input name=wdiv type=number step=0.01 value='"); p+=String(cfg.weightDiv,2);
-  p+=F("'></label><label><span>\xe5\x81\x8f\xe7\xa7\xbb (kg)</span><input name=woff type=number step=0.01 value='"); p+=String(cfg.weightOffset,2);
-  p+=F("'></label><label><span>\xe9\x98\xbb\xe6\x8a\x97\xe7\xb3\xbb\xe6\x95\xb0</span><input name=zs type=number step=0.001 value='"); p+=String(cfg.zScale,3);
-  p+=F("'></label><label><span>\xe9\x98\xbb\xe6\x8a\x97\xe5\x81\x8f\xe7\xa7\xbb</span><input name=zo type=number step=0.1 value='"); p+=String(cfg.zOffset,1);
-  p+=F("'></label></div><input type=submit value='\xe4\xbf\x9d\xe5\xad\x98'></form></div>");
-
-  // CS1258 debug
-  p+=F("<div class=section><h2>CS1258 \xe8\xb0\x83\xe8\xaf\x95\xe6\x97\xa5\xe5\xbf\x97</h2><pre>");
-  p+=m.csLog;
-  p+=F("\nshort_adc: "); p+=String(m.shortAdc);
-  p+=F("  cal_a: "); p+=String(m.calA);
-  p+=F("  cal_b: "); p+=String(m.calB);
+static void handleDebug() {
+  String p; p.reserve(1024);
+  p += F("=== CS1258 ===\n");
+  p += m.csLog;
+  p += F("\nshort_adc: "); p += String(m.shortAdc);
+  p += F("  cal_a: "); p += String(m.calA);
+  p += F("  cal_b: "); p += String(m.calB);
   struct ChD{const char*n;ChResult*r;};
   ChD chs[]={{"EB lrLeg",&m.lrLeg},{"BE rlLeg",&m.rlLeg},{"14 lrHand",&m.lrHand},
     {"DB rLeg",&m.rLeg},{"8E lLeg",&m.lLeg},{"3C lhLl",&m.lhLl},
     {"28 lhRl",&m.lhRl},{"7D rhLl",&m.rhLl},{"69 rhRl",&m.rhRl}};
   for(auto&c:chs){char ln[60];snprintf(ln,sizeof(ln),"\n  %s: raw=%lu ohm=%u",c.n,(unsigned long)c.r->raw,c.r->ohm);p+=ln;}
-  p+=F("\nbodyRes:"); p+=String(m.bodyRes);
-  p+=F(" zEff:"); p+=String(m.zEffOhm,1);
-  p+=F(" valid:"); p+=m.bodyValid?F("YES"):F("NO");
-  p+=F("</pre></div>");
-
-  // MCU debug
-  p+=F("<div class=section><h2>MCU \xe8\xb0\x83\xe8\xaf\x95</h2><pre>");
-  p+=F("\xe6\xb3\xa2\xe7\x89\xb9\xe7\x8e\x87: "); p+=String(cfg.mcuBaud);
-  p+=F("\n\xe4\xb8\x8a\xe6\xac\xa1 0x10 ("); p+=String(m.lastCmd10Len); p+=F("B): ");
-  p+=m.lastCmd10Len?hexDump(m.lastCmd10,m.lastCmd10Len):F("(\xe6\x97\xa0)");
-  if(m.lastCmd10Len>3){uint8_t pl=m.lastCmd10[1]>1?m.lastCmd10[1]-1:0;p+=F("\npayload:");
-    for(uint8_t i=0;i<pl&&(3+i)<m.lastCmd10Len;i++){char t[16];snprintf(t,sizeof(t)," [%u]=%02X",i,m.lastCmd10[3+i]);p+=t;}}
-  p+=F("</pre></div>");
-
-  p+=F("</details>");
-
-  // Footer
-  p+=F("<div style='text-align:center;color:#ccc;font-size:12px;padding:20px 0'>"
-       "\xe6\x96\x90\xe8\xae\xaf S7 \xe4\xbd\x93\xe8\x84\x82\xe7\xa7\xa4 &middot; "
-       "<a href=/api/state>JSON API</a></div>");
-
-  p+=F("</div></body></html>");
-  web.send(200, "text/html; charset=utf-8", p);
+  p += F("\nbodyRes: "); p += String(m.bodyRes);
+  p += F("  zEff: "); p += String(m.zEffOhm,1);
+  p += F("  valid: "); p += m.bodyValid ? F("YES") : F("NO");
+  p += F("\n\n=== MCU UART ===\nbaud: "); p += String(cfg.mcuBaud);
+  p += F("\nlast 0x10 ("); p += String(m.lastCmd10Len); p += F("B): ");
+  p += m.lastCmd10Len ? hexDump(m.lastCmd10, m.lastCmd10Len) : F("(none)");
+  web.send(200, "text/plain; charset=utf-8", p);
 }
 
 static void applySave() {
@@ -943,9 +1058,6 @@ static void applySave() {
   if(web.hasArg("mu"))cpStr(cfg.mqttUser,sizeof(cfg.mqttUser),web.arg("mu").c_str());
   if(web.hasArg("mw"))cpStr(cfg.mqttPass,sizeof(cfg.mqttPass),web.arg("mw").c_str());
   if(web.hasArg("op"))cpStr(cfg.otaPass,sizeof(cfg.otaPass),web.arg("op").c_str());
-  if(web.hasArg("sex"))cfg.male=web.arg("sex").toInt()?1:0;
-  if(web.hasArg("age"))cfg.age=(uint8_t)web.arg("age").toInt();
-  if(web.hasArg("ht"))cfg.heightM=web.arg("ht").toFloat();
   if(web.hasArg("baud")){uint32_t b=(uint32_t)web.arg("baud").toInt();if(b>=9600&&b<=115200)cfg.mcuBaud=b;}
   if(web.hasArg("whi"))cfg.weightHi=(uint8_t)web.arg("whi").toInt();
   if(web.hasArg("wlo"))cfg.weightLo=(uint8_t)web.arg("wlo").toInt();
@@ -956,54 +1068,30 @@ static void applySave() {
   if(web.hasArg("hp"))cfg.heaterPin=(int8_t)web.arg("hp").toInt();
   if(web.hasArg("hmax")){int v=web.arg("hmax").toInt();if(v>0&&v<=600)cfg.heaterMaxSec=(uint16_t)v;}
   if(cfg.mqttPort==0)cfg.mqttPort=1883;
-  if(cfg.age<10||cfg.age>99)cfg.age=25;
-  if(cfg.heightM<0.5f||cfg.heightM>2.5f)cfg.heightM=1.75f;
   if(cfg.weightDiv<=0)cfg.weightDiv=100;
   if(cfg.heaterMaxSec==0||cfg.heaterMaxSec>600)cfg.heaterMaxSec=60;
   saveConfig();
-}
-
-static void redir(){web.sendHeader("Location","/",true);web.send(303,"text/plain","");}
-
-static void sendSaveOk() {
-  String p;
-  p += F("<!DOCTYPE html><html><head><meta charset=utf-8>"
-    "<meta name=viewport content='width=device-width,initial-scale=1'>"
-    "<title>\xe4\xbf\x9d\xe5\xad\x98\xe6\x88\x90\xe5\x8a\x9f</title>"
-    "<style>body{background:#1a1a2e;color:#e0e0e0;font-family:system-ui;display:flex;"
-    "justify-content:center;align-items:center;min-height:100vh;margin:0}"
-    ".box{text-align:center;background:#16213e;padding:2em 3em;border-radius:12px;"
-    "box-shadow:0 4px 20px rgba(0,0,0,.4)}"
-    "h2{color:#4fc3f7;margin-top:0}p{margin:.8em 0;font-size:1.1em}"
-    ".hint{color:#999;font-size:.9em}a{color:#4fc3f7}</style></head><body>"
-    "<div class=box><h2>\xe8\xae\xbe\xe7\xbd\xae\xe5\xb7\xb2\xe4\xbf\x9d\xe5\xad\x98</h2>"
-    "<p>\xe6\xad\xa3\xe5\x9c\xa8\xe8\xbf\x9e\xe6\x8e\xa5 WiFi\xe2\x80\xa6</p>");
-  // 设置已保存 / 正在连接 WiFi...
-  if (cfg.ssid[0]) {
-    p += F("<p>SSID: <b>");
-    p += esc(String(cfg.ssid));
-    p += F("</b></p>"
-      "<p class=hint>\xe8\xae\xbe\xe5\xa4\x87\xe5\xb0\x86\xe8\x87\xaa\xe5\x8a\xa8\xe5\x85\xb3\xe9\x97\xad\xe7\x83\xad\xe7\x82\xb9\xe3\x80\x82</p>"
-      "<p class=hint>\xe8\xaf\xb7\xe8\xbf\x9e\xe6\x8e\xa5\xe5\x88\xb0\xe5\x90\x8c\xe4\xb8\x80 WiFi \xe5\x90\x8e\xe8\xae\xbf\xe9\x97\xae\xe7\xa7\xa4\xe7\x9a\x84\xe6\x96\xb0 IP\xe3\x80\x82</p>");
-    // 设备将自动关闭热点。请连接到同一 WiFi 后访问秤的新 IP。
-  } else {
-    p += F("<p class=hint>\xe6\x9c\xaa\xe8\xae\xbe\xe7\xbd\xae WiFi\xef\xbc\x8c\xe7\x83\xad\xe7\x82\xb9\xe4\xbb\x8d\xe7\x84\xb6\xe5\xbc\x80\xe5\x90\xaf\xe3\x80\x82</p>");
-    // 未设置 WiFi，热点仍然开启。
-  }
-  p += F("<p style='margin-top:1.5em'><a href='/'>\xe8\xbf\x94\xe5\x9b\x9e\xe9\xa6\x96\xe9\xa1\xb5</a></p>"
-    "</div></body></html>");
-  // 返回首页
-  web.send(200, "text/html", p);
 }
 
 static void setupWeb() {
   if(cfg.otaPass[0])httpUpdater.setup(&web,"/update","admin",cfg.otaPass);
   else httpUpdater.setup(&web,"/update");
   web.on("/",HTTP_GET,handleRoot);
-  web.on("/api/state",HTTP_GET,[]{web.send(200,"application/json",stateJson());});
-  web.on("/save",HTTP_POST,[]{uint32_t ob=cfg.mcuBaud;applySave();if(cfg.mcuBaud!=ob){Serial.end();Serial.begin(cfg.mcuBaud);}mqtt.disconnect();sendSaveOk();wifiReconnectPending=true;wifiReconnectAt=millis()+500;});
-  web.on("/impedance",HTTP_POST,[]{csDoImpedanceScan();while(Serial.available())Serial.read();rx.synced=false;calcBodyComp();pubState();redir();});
-  web.on("/heater",HTTP_POST,[]{heaterSet(web.arg("on")=="1");pubState();redir();});
+  web.on("/api/state",HTTP_GET,[]{web.send(200,"application/json; charset=utf-8",stateJson(true));});
+  web.on("/api/config",HTTP_GET,handleConfig);
+  web.on("/api/user",HTTP_POST,handleUserApi);
+  web.on("/api/debug",HTTP_GET,handleDebug);
+  web.on("/api/save",HTTP_POST,[]{
+    uint32_t ob=cfg.mcuBaud;
+    applySave();
+    if(cfg.mcuBaud!=ob){Serial.end();Serial.begin(cfg.mcuBaud);}
+    mqtt.disconnect();
+    web.send(200,"text/plain","OK");
+    if(web.arg("reconn")=="1"){wifiReconnectPending=true;wifiReconnectAt=millis()+500;}
+  });
+  web.on("/api/reboot",HTTP_POST,[]{web.send(200,"text/plain","OK");delay(200);ESP.restart();});
+  web.on("/impedance",HTTP_POST,[]{csDoImpedanceScan();while(Serial.available())Serial.read();rx.synced=false;calcBodyComp();pubState(true);web.send(200,"text/plain","OK");});
+  web.on("/heater",HTTP_POST,[]{heaterSet(web.arg("on")=="1");pubState();web.send(200,"text/plain","OK");});
   web.begin();
 }
 
@@ -1076,6 +1164,7 @@ void loop() {
 
     // Auto impedance scan when weight is stable
     if (stable && !measurementDone && millis() - m.lastImpedMs > IMPEDANCE_COOL_MS) {
+      identifyUser(stableWeight);
       csDoImpedanceScan();
       // Flush stale UART bytes accumulated during blocking scan
       while (Serial.available()) Serial.read();
@@ -1083,7 +1172,12 @@ void loop() {
       calcBodyComp();
       if (m.bodyValid) {
         measurementDone = true;
-        pubState();
+        if (m.userMatched) {
+          cfg.users[cfg.activeUser].lastWeight = stableWeight;
+          saveConfig();
+        }
+        pushHistory(stableWeight);
+        pubState(true);
       }
     }
 
@@ -1098,7 +1192,7 @@ void loop() {
       // Only publish final retained reading if body comp was completed.
       // Otherwise keep HA's existing retained data from last good session.
       if (measurementDone)
-        pubState();
+        pubState(true);
     }
     // Off-scale: no MQTT publish, HA retains last measurement
   }
