@@ -134,7 +134,7 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
   <div class="hdr">
     <div class="brand">
       <h1 id="dev_name" style="cursor:pointer" title="点击修改设备名称" onclick="renameDev()">zTC1</h1>
-      <span class="badge" id="ver_badge">v2.2.2</span>
+      <span class="badge" id="ver_badge">v2.2.3</span>
     </div>
     <nav class="topnav">
       <button class="active" onclick="goTab(1)">控制</button>
@@ -307,6 +307,7 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       <div class="kv"><span>IP 地址</span><span id="i_ip">-</span></div>
       <div class="kv"><span>子网掩码</span><span id="i_mask">-</span></div>
       <div class="kv"><span>默认网关</span><span id="i_gw">-</span></div>
+      <div class="kv"><span>设备时间</span><span id="i_now">-</span></div>
       <div class="kv"><span>运行时长</span><span id="i_up">-</span></div>
     </div>
 
@@ -474,7 +475,12 @@ async function loadStatus(){
     if(d.sockets)S.sockets=d.sockets.split(',').map(x=>parseInt(x)||0);
     if(Array.isArray(d.socket_names))S.names=d.socket_names;
     S.mode=d.mode;S.staSsid=d.station_ssid||'';S.staPwd=d.station_pwd||'';S.apSsid=d.ap_ssid||'';S.apPwd=d.ap_pwd||'';
-    if(d.now&&d.now>1600000000)S.nowOffset=d.now-Math.floor(Date.now()/1000);
+    if(d.now&&d.now>1600000000){
+      S.nowOffset=d.now-Math.floor(Date.now()/1000);
+      const dt=new Date(d.now*1000);
+      const p=n=>String(n).padStart(2,'0');
+      $('i_now').textContent=`${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())} ${p(dt.getHours())}:${p(dt.getMinutes())}:${p(dt.getSeconds())}`;
+    }else{$('i_now').textContent='等待 NTP 校时...';}
     S.devName=d.device_name||'zTC1';
     $('dev_name').textContent=S.devName+' ✎';
     $('ver_badge').textContent=d.version||'v2.2.2';

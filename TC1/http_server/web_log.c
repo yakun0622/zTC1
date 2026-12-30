@@ -3,7 +3,8 @@
 #include <string.h>
 #include <stdarg.h>
 
-#include"http_server/web_log.h"
+#include "http_server/web_log.h"
+#include "time_server/user_rtc.h"
 
 char* LOG_TMP;
 time_t LOG_NOW;
@@ -44,7 +45,7 @@ void WebLog(const char *M, ...)
 {
     char* buff = (char*)malloc(sizeof(char)*LOG_LEN);
 
-    time_t now = time(NULL) + 28800; //东8区
+    time_t now = UserGetUtcTime() + 28800; //东8区
     strftime(buff, TIME_LEN, "[%Y-%m-%d %H:%M:%S]", localtime(&now));
     buff[TIME_LEN - 1] = ' ';
 

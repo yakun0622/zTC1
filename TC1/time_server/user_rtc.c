@@ -6,57 +6,62 @@
 
 void RtcThread(mico_thread_arg_t arg);
 
+time_t UserGetUtcTime(void)
+{
+    mico_utc_time_t utc_time = 0;
+    mico_time_get_utc_time(&utc_time);
+    return (time_t)utc_time;
+}
+
 OSStatus UserSntpGetTime()
 {
-    OSStatus err = kNoErr;
+    OSStatus err = kGeneralErr;
     ntp_timestamp_t current_time;
 
     struct hostent * hostent_content = NULL;
     char ** pptr = NULL;
     struct in_addr ipp;
 
-    ipp.s_addr = 0xd248912c;
-    err = sntp_get_time(&ipp, &current_time);
+    const char* ntp_hosts[] = {
+        "ntp.aliyun.com",
+        "ntp1.aliyun.com",
+        "ntp.tencent.com",
+        "cn.ntp.org.cn",
+        "cn.pool.ntp.org",
+        "pool.ntp.org",
+    };
+    int ntp_count = (int)(sizeof(ntp_hosts) / sizeof(ntp_hosts[0]));
+    const char *used_host = NULL;
 
-    if (err != kNoErr)
+    int i = 0;
+    for (; i < ntp_count; i++)
     {
-        int ntp_count = 5;
-        char* ntp_hosts[5] = {
-            "pool.ntp.org",
-            "cn.ntp.org.cn",
-            "cn.pool.ntp.org",
-            "s1a.time.edu.cn",
-            "ntp.sjtu.edu.cn",
-        };
-
-        int i = 0;
-        for (; i < ntp_count; i++)
+        hostent_content = gethostbyname(ntp_hosts[i]);
+        if (hostent_content == NULL)
         {
-            hostent_content = gethostbyname(ntp_hosts[i]);
-            if (hostent_content == NULL)
-            {
-                rtc_log("gethostbyname(%s)", ntp_hosts[i]);
-                continue;
-            }
-            pptr = hostent_content->h_addr_list;
-            ipp.s_addr = *(uint32_t *)(*pptr);
-            err = sntp_get_time(&ipp, &current_time);
-            if (err == kNoErr)
-            {
-                break;
-            }
+            rtc_log("gethostbyname(%s) failed", ntp_hosts[i]);
+            continue;
+        }
+        pptr = hostent_content->h_addr_list;
+        ipp.s_addr = *(uint32_t *)(*pptr);
+        err = sntp_get_time(&ipp, &current_time);
+        if (err == kNoErr)
+        {
+            used_host = ntp_hosts[i];
+            break;
         }
     }
 
     if (err != kNoErr)
     {
-        rtc_log("sntp_get_time4 err[%d]", err);
+        rtc_log("sntp_get_time err[%d]", err);
         return err;
     }
 
     mico_utc_time_ms_t utc_time_ms = (uint64_t)current_time.seconds * (uint64_t)1000
         + (current_time.microseconds / 1000);
     mico_time_set_utc_time_ms(&utc_time_ms);
+    rtc_log("sntp synced from %s", used_host ? used_host : "ntp");
     return kNoErr;
 }
 

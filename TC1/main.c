@@ -159,7 +159,7 @@ int application_start(void)
     {
         UserMqttHassPower();
 
-        time_t now = time(NULL);
+        time_t now = UserGetUtcTime();
         if (user_config->task_top && now >= user_config->task_top->prs_time)
         {
             ProcessTask();

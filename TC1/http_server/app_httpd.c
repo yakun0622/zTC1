@@ -45,6 +45,7 @@
 #include "web_data.c"
 #include "web_log.h"
 #include "timed_task/timed_task.h"
+#include "time_server/user_rtc.h"
 #include "ota_server/user_ota.h"
 #include "mqtt_server/user_mqtt_client.h"
 
@@ -186,7 +187,7 @@ static int HttpGetTc1Status(httpd_request_t *req)
         user_config->child_lock ? 1 : 0,
         (int)user_config->power_on_state,
         (int)user_config->btn_mask,
-        (long)time(NULL), 0L);
+        (long)UserGetUtcTime(), 0L);
 
     OSStatus err = kNoErr;
     send_http(tc1_status, strlen(tc1_status), exit, &err);
