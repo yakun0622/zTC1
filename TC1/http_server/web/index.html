@@ -523,6 +523,7 @@ function uploadOta(){
   if(f.name.indexOf('.all.bin')!==-1){toast('请勿上传 .all.bin，请选择 .ota.bin');return;}
   if(!confirm(`确认上传 ${f.name} (${(f.size/1024).toFixed(0)} KB) 进行升级？升级期间请勿断电！`))return;
   const btn=$('ota_up_btn');btn.disabled=true;btn.textContent='上传升级中...';
+  S.busy=true;
   $('ota_bar').style.width='0%';$('ota_pct').textContent='0%';
   const xhr=new XMLHttpRequest();
   xhr.open('POST','/ota/upload',true);
@@ -538,11 +539,12 @@ function uploadOta(){
       $('ota_bar').style.width='100%';$('ota_pct').textContent='100%';
       toast('升级成功，设备正在重启...');
     }else{
+      S.busy=false;
       toast('升级失败: '+(xhr.responseText||xhr.status));
       btn.disabled=false;btn.textContent='上传本地固件升级';
     }
   };
-  xhr.onerror=()=>{toast('上传中断，请检查网络');btn.disabled=false;btn.textContent='上传本地固件升级';};
+  xhr.onerror=()=>{S.busy=false;toast('上传中断，请检查网络');btn.disabled=false;btn.textContent='上传本地固件升级';};
   xhr.send(f);
 }
 async function startOta(){

@@ -532,7 +532,7 @@ static int HttpOtaUpload(httpd_request_t *req)
 
     ota_progress = 0;
     ota_log("Local OTA start, len=%lu", (unsigned long)total);
-    MicoFlashErase(MICO_PARTITION_OTA_TEMP, 0x0, ota_part->partition_length);
+    MicoFlashErase(MICO_PARTITION_OTA_TEMP, 0x0, total);
     CRC16_Init(&crc_ctx);
 
     chunk = malloc(1024);
@@ -542,10 +542,28 @@ static int HttpOtaUpload(httpd_request_t *req)
         return err;
     }
 
+    int empty_retries = 0;
     while (received < total)
     {
+        fd_set rfds;
+        struct timeval tv;
+        FD_ZERO(&rfds);
+        FD_SET(req->sock, &rfds);
+        tv.tv_sec = 5;
+        tv.tv_usec = 0;
+        int sel = select(req->sock + 1, &rfds, NULL, NULL, &tv);
+        if (sel <= 0)
+        {
+            if (++empty_retries >= 3)
+            {
+                ota_log("Local OTA timeout at %lu/%lu", (unsigned long)received, (unsigned long)total);
+                break;
+            }
+            continue;
+        }
+        empty_retries = 0;
         int want = (total - received) > 1024 ? 1024 : (int)(total - received);
-        int r = httpd_recv(req->sock, (char *)chunk, want, 0);
+        int r = recv(req->sock, (char *)chunk, want, 0);
         if (r <= 0)
         {
             ota_log("Local OTA recv error at %lu/%lu (r=%d)", (unsigned long)received, (unsigned long)total, r);
