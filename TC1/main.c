@@ -22,9 +22,6 @@ void appRestoreDefault_callback(void * const user_config_data, uint32_t size)
 {
     UNUSED_PARAMETER(size);
 
-    mico_system_context_get()->micoSystemConfig.name[0] = 1; //在下次重启时使用默认名称
-    mico_system_context_get()->micoSystemConfig.name[1] = 0;
-
     user_config_t* userConfigDefault = user_config_data;
     memset(userConfigDefault, 0, sizeof(user_config_t));
     userConfigDefault->version = USER_CONFIG_VERSION;
