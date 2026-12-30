@@ -365,7 +365,7 @@ function updateBadges(mqttOk,mode){
   mb.classList.toggle('ok',!!mqttOk);
   ms.textContent=mqttOk?'已连接':'未连接';ms.classList.toggle('ok',!!mqttOk);
   if(mode!==undefined){
-    $('wifi_mode_txt').textContent=mode===1?'STA':'AP';
+    $('wifi_mode_txt').textContent=mode===1?'Wi-Fi 已连':'热点 AP';
     $('wifi_badge').classList.toggle('ok',mode===1);
   }
 }
@@ -373,7 +373,7 @@ function updateBadges(mqttOk,mode){
 async function loadStatus(){
   try{
     const d=parseJson(await api('/status'));
-    if(!d)return;
+    if(!d)return false;
     if(d.sockets)S.sockets=d.sockets.split(',').map(x=>parseInt(x)||0);
     if(Array.isArray(d.socket_names))S.names=d.socket_names;
     S.mode=d.mode;S.staSsid=d.station_ssid||'';S.staPwd=d.station_pwd||'';S.apSsid=d.ap_ssid||'';S.apPwd=d.ap_pwd||'';
@@ -392,7 +392,8 @@ async function loadStatus(){
     setNetMode(d.mode===0?0:1);
     updateBadges(d.mqtt_connected,d.mode);
     renderSockets();
-  }catch(e){}
+    return true;
+  }catch(e){return false;}
 }
 
 async function pollPower(){
@@ -581,8 +582,16 @@ $('theme_btn').onclick=()=>{
 const savedTheme=localStorage.getItem('ztc1_theme');
 if(savedTheme)document.documentElement.setAttribute('data-theme',savedTheme);
 
-renderSockets();initDateTime();loadStatus();pollPower();
-setInterval(pollPower,2000);
+renderSockets();initDateTime();
+(async function boot(){
+  let ok=false;
+  for(let i=0;i<5&&!ok;i++){
+    ok=await loadStatus();
+    if(!ok)await new Promise(r=>setTimeout(r,1000));
+  }
+  await pollPower();
+  setInterval(pollPower,2500);
+})();
 </script>
 </body>
 </html>

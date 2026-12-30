@@ -59,11 +59,21 @@ static void SanitizeJsonField(char *s)
     if (!s) return;
     for (; *s; s++)
     {
-        if (*s == '"' || *s == '\\' || *s == '\r' || *s == '\n')
+        unsigned char c = (unsigned char)*s;
+        if (c < 0x20 || c == '"' || c == '\\')
         {
             *s = ' ';
         }
     }
+}
+
+static void CopySafeJsonStr(char *dst, const char *src, size_t dst_size)
+{
+    if (!dst || dst_size == 0) return;
+    if (!src) { dst[0] = 0; return; }
+    strncpy(dst, src, dst_size - 1);
+    dst[dst_size - 1] = 0;
+    SanitizeJsonField(dst);
 }
 
 /*
@@ -148,19 +158,29 @@ static int HttpGetTc1Status(httpd_request_t *req)
         if (user_config->socket_name[i][0] == 0)
             sprintf(tmp_name, "插座-%d", i + 1);
         else
-        {
-            strncpy(tmp_name, user_config->socket_name[i], SOCKET_NAME_LENGTH - 1);
-            tmp_name[SOCKET_NAME_LENGTH - 1] = 0;
-            SanitizeJsonField(tmp_name);
-        }
+            CopySafeJsonStr(tmp_name, user_config->socket_name[i], sizeof(tmp_name));
         p += sprintf(p, "%s\"%s\"", i == 0 ? "" : ",", tmp_name);
     }
 
-    sprintf(tc1_status, TC1_STATUS_JSON, sockets, names_buf, ip_status.mode,
-        sys_config->micoSystemConfig.ssid, sys_config->micoSystemConfig.user_key,
-        user_config->ap_name, user_config->ap_key, MQTT_SERVER, MQTT_SERVER_PORT, MQTT_SERVER_USR, MQTT_SERVER_PWD,
+    char s_ssid[33], s_pwd[65], s_ap[33], s_ap_pwd[33], s_mq_ip[33], s_mq_usr[33], s_mq_pwd[33], s_dev[33];
+    CopySafeJsonStr(s_ssid, sys_config->micoSystemConfig.ssid, sizeof(s_ssid));
+    CopySafeJsonStr(s_pwd, sys_config->micoSystemConfig.user_key, sizeof(s_pwd));
+    CopySafeJsonStr(s_ap, user_config->ap_name, sizeof(s_ap));
+    CopySafeJsonStr(s_ap_pwd, user_config->ap_key, sizeof(s_ap_pwd));
+    CopySafeJsonStr(s_mq_ip, MQTT_SERVER, sizeof(s_mq_ip));
+    CopySafeJsonStr(s_mq_usr, MQTT_SERVER_USR, sizeof(s_mq_usr));
+    CopySafeJsonStr(s_mq_pwd, MQTT_SERVER_PWD, sizeof(s_mq_pwd));
+    CopySafeJsonStr(s_dev, sys_config->micoSystemConfig.name, sizeof(s_dev));
+
+    LinkStatusTypeDef link_status;
+    memset(&link_status, 0, sizeof(link_status));
+    micoWlanGetLinkStatus(&link_status);
+    int cur_mode = link_status.is_connected ? 1 : ip_status.mode;
+
+    sprintf(tc1_status, TC1_STATUS_JSON, sockets, names_buf, cur_mode,
+        s_ssid, s_pwd, s_ap, s_ap_pwd, s_mq_ip, MQTT_SERVER_PORT, s_mq_usr, s_mq_pwd,
         UserMqttIsConnect() ? 1 : 0,
-        VERSION, str_mac, sys_config->micoSystemConfig.name,
+        VERSION, str_mac, s_dev,
         ip_status.ip, ip_status.mask, ip_status.gateway, (long)time(NULL), 0L);
 
     OSStatus err = kNoErr;

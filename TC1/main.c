@@ -26,13 +26,7 @@ void appRestoreDefault_callback(void * const user_config_data, uint32_t size)
     mico_system_context_get()->micoSystemConfig.name[1] = 0;
 
     user_config_t* userConfigDefault = user_config_data;
-    userConfigDefault->user[0] = 0;
-    userConfigDefault->mqtt_ip[0] = 0;
-    userConfigDefault->mqtt_port = 0;
-    userConfigDefault->mqtt_user[0] = 0;
-    userConfigDefault->mqtt_password[0] = 0;
-    userConfigDefault->task_top = NULL;
-    userConfigDefault->task_count = 0;
+    memset(userConfigDefault, 0, sizeof(user_config_t));
     userConfigDefault->version = USER_CONFIG_VERSION;
 
     int i;
@@ -95,9 +89,26 @@ int application_start(void)
     }
     MicoSysLed(0);
 
-    if (sys_config->micoSystemConfig.name[0] == 1)
+    if (sys_config->micoSystemConfig.name[0] == 1 || (unsigned char)sys_config->micoSystemConfig.name[0] < 0x20)
     {
         sprintf(sys_config->micoSystemConfig.name, ZTC1_NAME, str_mac+8);
+    }
+
+    // Clean up any uninitialized AP name/key bytes from previous firmware layouts
+    bool ap_dirty = false;
+    for (i = 0; i < 32 && user_config->ap_name[i]; i++)
+    {
+        if ((unsigned char)user_config->ap_name[i] < 0x20 || (unsigned char)user_config->ap_name[i] > 0x7e)
+        {
+            ap_dirty = true;
+            break;
+        }
+    }
+    if (ap_dirty || user_config->ap_name[0] == 0)
+    {
+        sprintf(user_config->ap_name, ZZ_AP_NAME, str_mac + 6);
+        sprintf(user_config->ap_key, "%s", ZZ_AP_KEY);
+        mico_system_context_update(sys_config);
     }
 
     tc1_log("user:%s",user_config->user);
