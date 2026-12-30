@@ -390,11 +390,11 @@ static OSStatus OnReceivedData(struct _HTTPHeader_t * inHeader, uint32_t inPos, 
 static OSStatus OtaServerSetUrl(char *url)
 {
     OSStatus err = kNoErr;
-    url_field_t *url_t;
+    url_field_t *url_t = NULL;
     char *pos = NULL;
 
     url_t = url_parse(url);
-    require_action(url, exit, err = kParamErr);
+    require_action(url_t && url_t->schema && url_t->host, exit, err = kParamErr);
 #if OTA_DEBUG
     url_field_print(url_t);
 #endif
@@ -406,9 +406,9 @@ static OSStatus OtaServerSetUrl(char *url)
         ota_server_context->download_url.HTTP_SECURITY = HTTP_SECURITY_HTTP;
     }
 
-    strcpy(ota_server_context->download_url.host, url_t->host);
-    ota_server_context->download_url.port = atoi(url_t->port);
-    pos = strstr(url, url_t->path);
+    strncpy(ota_server_context->download_url.host, url_t->host, sizeof(ota_server_context->download_url.host) - 1);
+    ota_server_context->download_url.port = url_t->port ? atoi(url_t->port) : 80;
+    pos = (url_t->path && url_t->path[0]) ? strstr(url, url_t->path) : NULL;
     if (pos == NULL)
     {
         strcpy(ota_server_context->download_url.url, "");
@@ -418,7 +418,7 @@ static OSStatus OtaServerSetUrl(char *url)
     }
 
 exit:
-    url_free(url_t);
+    if (url_t) url_free(url_t);
     return err;
 }
 
