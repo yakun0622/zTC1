@@ -27,9 +27,31 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding-bottom:78px}
-.wrap{max-width:780px;margin:0 auto;padding:12px 14px}
+.wrap{max-width:1120px;margin:0 auto;padding:12px 14px}
 header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--border);backdrop-filter:blur(10px)}
-.hdr{max-width:780px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hdr{max-width:1120px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.topnav{display:none;align-items:center;gap:4px;background:var(--bg);padding:4px;border-radius:11px;border:1px solid var(--border)}
+.topnav button{border:none;background:transparent;color:var(--muted);padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+.topnav button:hover{color:var(--text)}
+.topnav button.active{background:var(--card);color:var(--primary);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.cols2,.cols-dash{display:grid;grid-template-columns:1fr;gap:12px}
+.cols2>.card,.cols-dash>.card{margin-bottom:0}
+@media(min-width:768px){
+  body{padding-bottom:28px}
+  .wrap{padding:20px 24px}
+  .hdr{padding:12px 24px}
+  .topnav{display:flex}
+  nav.tabbar{display:none}
+  .toast{bottom:28px}
+  .cols2{grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .span2{grid-column:1 / -1}
+  .grid{gap:14px}
+  .card{padding:18px;margin-bottom:16px}
+}
+@media(min-width:920px){
+  .cols-dash{grid-template-columns:1.65fr 1fr;gap:16px;align-items:stretch}
+  .cols-dash .chart-box{height:108px}
+}
 .brand{display:flex;align-items:center;gap:8px;min-width:0}
 .brand h1{margin:0;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badges{display:flex;align-items:center;gap:6px;flex-shrink:0}
@@ -114,6 +136,12 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       <h1 id="dev_name" style="cursor:pointer" title="点击修改设备名称" onclick="renameDev()">zTC1</h1>
       <span class="badge" id="ver_badge">v2.2.2</span>
     </div>
+    <nav class="topnav">
+      <button class="active" onclick="goTab(1)">控制</button>
+      <button onclick="goTab(2)">定时</button>
+      <button onclick="goTab(3)">设置</button>
+      <button onclick="goTab(4)">系统</button>
+    </nav>
     <div class="badges">
       <span class="badge" id="wifi_badge"><span class="dot"></span><span id="wifi_mode_txt">Wi-Fi</span></span>
       <span class="badge" id="mqtt_badge"><span class="dot"></span>MQTT</span>
@@ -125,13 +153,27 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
 <div class="wrap">
   <!-- PAGE 1: CONTROL -->
   <section id="p1" class="page active">
-    <div class="card">
-      <div class="stats">
-        <div class="stat"><div class="lbl">实时功率</div><div class="val"><span id="p_val">0.0</span><small>W</small></div></div>
-        <div class="stat"><div class="lbl">累计电量</div><div class="val"><span id="w_val">0.00</span><small>kWh</small></div></div>
-        <div class="stat"><div class="lbl">已开启</div><div class="val"><span id="on_cnt">0</span><small>/ 6</small></div></div>
+    <div class="cols-dash" style="margin-bottom:14px">
+      <div class="card">
+        <div class="stats">
+          <div class="stat"><div class="lbl">实时功率</div><div class="val"><span id="p_val">0.0</span><small>W</small></div></div>
+          <div class="stat"><div class="lbl">累计电量</div><div class="val"><span id="w_val">0.00</span><small>kWh</small></div></div>
+          <div class="stat"><div class="lbl">已开启</div><div class="val"><span id="on_cnt">0</span><small>/ 6</small></div></div>
+        </div>
+        <div class="chart-box"><svg id="p_chart" viewBox="0 0 300 72" preserveAspectRatio="none"></svg></div>
       </div>
-      <div class="chart-box"><svg id="p_chart" viewBox="0 0 300 72" preserveAspectRatio="none"></svg></div>
+
+      <div class="card">
+        <div class="card-hd"><h2>设备开关</h2></div>
+        <div class="kv" style="align-items:center">
+          <div><div style="font-weight:600;color:var(--text)">指示灯</div><div style="font-size:11px;color:var(--muted)">关闭后夜间熄灯不刺眼</div></div>
+          <label class="sw"><input type="checkbox" id="opt_led" checked onchange="saveOpts()"><span class="slider"></span></label>
+        </div>
+        <div class="kv" style="align-items:center">
+          <div><div style="font-weight:600;color:var(--text)">童锁</div><div style="font-size:11px;color:var(--muted)">开启后禁用机身物理按键短按</div></div>
+          <label class="sw"><input type="checkbox" id="opt_lock" onchange="saveOpts()"><span class="slider"></span></label>
+        </div>
+      </div>
     </div>
 
     <div class="quick-bar">
@@ -142,22 +184,11 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       </div>
     </div>
     <div class="grid" id="skt_grid"></div>
-
-    <div class="card" style="margin-top:12px">
-      <div class="card-hd"><h2>设备开关</h2></div>
-      <div class="kv" style="align-items:center">
-        <div><div style="font-weight:600;color:var(--text)">指示灯</div><div style="font-size:11px;color:var(--muted)">关闭后夜间熄灯不刺眼</div></div>
-        <label class="sw"><input type="checkbox" id="opt_led" checked onchange="saveOpts()"><span class="slider"></span></label>
-      </div>
-      <div class="kv" style="align-items:center">
-        <div><div style="font-weight:600;color:var(--text)">童锁</div><div style="font-size:11px;color:var(--muted)">开启后禁用机身物理按键短按</div></div>
-        <label class="sw"><input type="checkbox" id="opt_lock" onchange="saveOpts()"><span class="slider"></span></label>
-      </div>
-    </div>
   </section>
 
   <!-- PAGE 2: TIMERS -->
   <section id="p2" class="page">
+    <div class="cols2">
     <div class="card">
       <div class="card-hd"><h2>快捷倒计时</h2></div>
       <div class="row2">
@@ -201,14 +232,16 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       <button class="btn btn-primary" style="width:100%" onclick="addScheduledTask()">添加定时任务</button>
     </div>
 
-    <div class="card">
+    <div class="card span2">
       <div class="card-hd"><h2>当前任务列表</h2><button class="btn btn-ghost btn-sm" onclick="loadTasks()">刷新</button></div>
       <div id="task_list"><div class="empty">暂无定时任务</div></div>
+    </div>
     </div>
   </section>
 
   <!-- PAGE 3: SETTINGS -->
   <section id="p3" class="page">
+    <div class="cols2">
     <div class="card">
       <div class="card-hd">
         <h2>Wi-Fi 设置</h2>
@@ -244,25 +277,29 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       <button class="btn btn-primary" style="width:100%" onclick="saveMqtt()">保存 MQTT 配置</button>
     </div>
 
-    <div class="card">
+    <div class="card span2">
       <div class="card-hd"><h2>设备偏好与按键自定义</h2></div>
-      <div class="field">
-        <label>断电来电恢复状态</label>
-        <select id="opt_pwr" onchange="saveOpts()">
-          <option value="0">保持断电前状态</option>
-          <option value="1">来电全部关闭</option>
-          <option value="2">来电全部开启</option>
-        </select>
+      <div class="row2">
+        <div class="field" style="margin-bottom:0">
+          <label>断电来电恢复状态</label>
+          <select id="opt_pwr" onchange="saveOpts()">
+            <option value="0">保持断电前状态</option>
+            <option value="1">来电全部关闭</option>
+            <option value="2">来电全部开启</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>物理按键短按控制范围（点击勾选/取消）</label>
+          <div class="chips" id="btn_mask_chips"></div>
+        </div>
       </div>
-      <div class="field" style="margin-bottom:0">
-        <label>物理按键短按控制范围（点击勾选/取消）</label>
-        <div class="chips" id="btn_mask_chips"></div>
-      </div>
+    </div>
     </div>
   </section>
 
   <!-- PAGE 4: SYSTEM -->
   <section id="p4" class="page">
+    <div class="cols2">
     <div class="card">
       <div class="card-hd"><h2>设备信息</h2></div>
       <div class="kv"><span>固件版本</span><span id="i_ver">-</span></div>
@@ -282,13 +319,13 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       <button class="btn btn-primary" id="ota_up_btn" style="width:100%;margin-bottom:12px" onclick="uploadOta()">上传本地固件升级</button>
       <div class="field">
         <label>或输入在线固件 URL (.ota.bin)</label>
-        <input class="input" id="ota_url" placeholder="http://192.168.1.10/TC1@MK3031@moc.ota.bin">
+        <input class="input" id="ota_url" placeholder="http://192.168.2.10:18765/ota.bin">
       </div>
       <button class="btn btn-soft" style="width:100%" onclick="startOta()">从 URL 在线升级</button>
       <div class="prog"><div class="prog-bar" id="ota_bar"></div></div>
     </div>
 
-    <div class="card">
+    <div class="card span2">
       <div class="card-hd"><h2>设备维护</h2></div>
       <div class="row2">
         <button class="btn btn-ghost" onclick="rebootDev()">重启设备</button>
@@ -296,9 +333,10 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       </div>
     </div>
 
-    <div class="card">
+    <div class="card span2">
       <div class="card-hd"><h2>系统日志</h2><button class="btn btn-ghost btn-sm" onclick="loadLog()">刷新日志</button></div>
       <pre class="log" id="sys_log">点击刷新加载运行日志...</pre>
+    </div>
     </div>
   </section>
 </div>
@@ -323,10 +361,10 @@ async function api(url,method='GET',body=null){
   const r=await fetch(url,opt);return await r.text();
 }
 
-function goTab(n,btn){
+function goTab(n){
   document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i+1===n));
-  document.querySelectorAll('nav.tabbar button').forEach(b=>b.classList.remove('active'));
-  if(btn)btn.classList.add('active');
+  document.querySelectorAll('nav.tabbar button').forEach((b,i)=>b.classList.toggle('active',i+1===n));
+  document.querySelectorAll('nav.topnav button').forEach((b,i)=>b.classList.toggle('active',i+1===n));
   if(n===2)loadTasks();
   if(n===4)loadLog();
 }
