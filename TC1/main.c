@@ -79,6 +79,14 @@ int application_start(void)
         open_ap = true;
     }
 
+    if (user_config->version != USER_CONFIG_VERSION)
+    {
+        tc1_log("WARNING: user_config version mismatch (%d != %d), resetting user params only (Wi-Fi kept)!",
+            user_config->version, USER_CONFIG_VERSION);
+        appRestoreDefault_callback(user_config, sizeof(user_config_t));
+        mico_system_context_update(sys_config);
+    }
+
     MicoGpioInitialize((mico_gpio_t) Led, OUTPUT_PUSH_PULL);
     for (i = 0; i < Relay_NUM; i++)
     {
@@ -86,13 +94,6 @@ int application_start(void)
         UserRelaySet(i, user_config->socket_status[i]);
     }
     MicoSysLed(0);
-
-    if (user_config->version != USER_CONFIG_VERSION)
-    {
-        tc1_log("WARNGIN: user params restored!");
-        err = mico_system_context_restore(sys_config);
-        require_noerr(err, exit);
-    }
 
     if (sys_config->micoSystemConfig.name[0] == 1)
     {

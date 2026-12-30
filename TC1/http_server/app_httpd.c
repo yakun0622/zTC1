@@ -472,6 +472,90 @@ exit:
     return err;
 }
 
+static int HttpOtaUpload(httpd_request_t *req)
+{
+    OSStatus err = kNoErr;
+    char *hdr_buf = NULL;
+    uint8_t *chunk = NULL;
+
+    if (!req->hdr_parsed)
+    {
+        hdr_buf = malloc(HTTPD_MAX_MESSAGE);
+        if (!hdr_buf)
+        {
+            send_http("NO MEM", 6, exit, &err);
+            return err;
+        }
+        if (httpd_parse_hdr_tags(req, req->sock, hdr_buf, HTTPD_MAX_MESSAGE) != kNoErr)
+        {
+            free(hdr_buf);
+            send_http("HDR ERR", 7, exit, &err);
+            return err;
+        }
+        free(hdr_buf);
+        req->hdr_parsed = 1;
+    }
+
+    mico_logic_partition_t *ota_part = MicoFlashGetInfo(MICO_PARTITION_OTA_TEMP);
+    if (!ota_part || req->body_nbytes <= 1024 || (uint32_t)req->body_nbytes > ota_part->partition_length)
+    {
+        ota_log("Local OTA invalid size: %d", req->body_nbytes);
+        send_http("SIZE ERR", 8, exit, &err);
+        return err;
+    }
+
+    uint32_t total = (uint32_t)req->body_nbytes;
+    uint32_t offset = 0;
+    uint32_t received = 0;
+    CRC16_Context crc_ctx;
+    uint16_t crc16 = 0;
+
+    ota_progress = 0;
+    ota_log("Local OTA start, len=%lu", (unsigned long)total);
+    MicoFlashErase(MICO_PARTITION_OTA_TEMP, 0x0, ota_part->partition_length);
+    CRC16_Init(&crc_ctx);
+
+    chunk = malloc(1024);
+    if (!chunk)
+    {
+        send_http("NO MEM", 6, exit, &err);
+        return err;
+    }
+
+    while (received < total)
+    {
+        int want = (total - received) > 1024 ? 1024 : (int)(total - received);
+        int r = httpd_recv(req->sock, (char *)chunk, want, 0);
+        if (r <= 0)
+        {
+            ota_log("Local OTA recv error at %lu/%lu (r=%d)", (unsigned long)received, (unsigned long)total, r);
+            break;
+        }
+        CRC16_Update(&crc_ctx, chunk, r);
+        MicoFlashWrite(MICO_PARTITION_OTA_TEMP, &offset, chunk, r);
+        received += (uint32_t)r;
+        ota_progress = (float)received * 100.0f / (float)total;
+    }
+    free(chunk);
+
+    if (received != total)
+    {
+        ota_progress = -1;
+        send_http("RECV ERR", 8, exit, &err);
+        return err;
+    }
+
+    CRC16_Final(&crc_ctx, &crc16);
+    ota_progress = 100;
+    ota_log("Local OTA success: len=%lu crc16=0x%04x", (unsigned long)total, crc16);
+    mico_ota_switch_to_new_fw(total, crc16);
+    send_http("OK", 2, exit, &err);
+    mico_rtos_thread_msleep(300);
+    mico_system_power_perform(mico_system_context_get(), eState_Software_Reset);
+exit:
+    return err;
+}
+
 const struct httpd_wsgi_call g_app_handlers[] = {
     { "/", HTTPD_HDR_DEFORT, 0, HttpGetIndexPage, NULL, NULL, NULL },
     { "/demo", HTTPD_HDR_DEFORT, 0, HttpGetDemoPage, NULL, NULL, NULL },
@@ -485,6 +569,7 @@ const struct httpd_wsgi_call g_app_handlers[] = {
     { "/mqtt/config", HTTPD_HDR_DEFORT, 0, NULL, HttpSetMqttConfig, NULL, NULL },
     { "/log", HTTPD_HDR_DEFORT, 0, HttpGetLog, NULL, NULL, NULL },
     { "/task", HTTPD_HDR_DEFORT, APP_HTTP_FLAGS_NO_EXACT_MATCH, HttpGetTasks, HttpAddTask, NULL, HttpDelTask },
+    { "/ota/upload", HTTPD_HDR_DEFORT, 0, NULL, HttpOtaUpload, NULL, NULL },
     { "/ota", HTTPD_HDR_DEFORT, 0, Otastatus, OtaStart, NULL, NULL },
     { "/system/reboot", HTTPD_HDR_DEFORT, 0, NULL, HttpSystemReboot, NULL, NULL },
     { "/system/reset", HTTPD_HDR_DEFORT, 0, NULL, HttpSystemReset, NULL, NULL },

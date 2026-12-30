@@ -246,9 +246,17 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
     </div>
 
     <div class="card">
-      <div class="card-hd"><h2>在线升级 (OTA)</h2><span class="badge" id="ota_pct">就绪</span></div>
-      <div class="field"><label>固件 URL (.ota.bin)</label><input class="input" id="ota_url" placeholder="http://192.168.1.10/TC1@MK3031@moc.ota.bin"></div>
-      <button class="btn btn-primary" style="width:100%" onclick="startOta()">开始升级</button>
+      <div class="card-hd"><h2>固件升级 (OTA)</h2><span class="badge" id="ota_pct">就绪</span></div>
+      <div class="field">
+        <label>本地上传 (.ota.bin)</label>
+        <input class="input" type="file" id="ota_file" accept=".bin">
+      </div>
+      <button class="btn btn-primary" id="ota_up_btn" style="width:100%;margin-bottom:12px" onclick="uploadOta()">上传本地固件升级</button>
+      <div class="field">
+        <label>或输入在线固件 URL (.ota.bin)</label>
+        <input class="input" id="ota_url" placeholder="http://192.168.1.10/TC1@MK3031@moc.ota.bin">
+      </div>
+      <button class="btn btn-soft" style="width:100%" onclick="startOta()">从 URL 在线升级</button>
       <div class="prog"><div class="prog-bar" id="ota_bar"></div></div>
     </div>
 
@@ -508,6 +516,34 @@ async function saveMqtt(){
 }
 
 let otaTm=null;
+function uploadOta(){
+  const f=$('ota_file').files[0];
+  if(!f){toast('请先选择 .ota.bin 文件');return;}
+  if(f.name.indexOf('.all.bin')!==-1){toast('请勿上传 .all.bin，请选择 .ota.bin');return;}
+  if(!confirm(`确认上传 ${f.name} (${(f.size/1024).toFixed(0)} KB) 进行升级？升级期间请勿断电！`))return;
+  const btn=$('ota_up_btn');btn.disabled=true;btn.textContent='上传升级中...';
+  $('ota_bar').style.width='0%';$('ota_pct').textContent='0%';
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST','/ota/upload',true);
+  xhr.upload.onprogress=e=>{
+    if(e.lengthComputable){
+      const p=Math.min(99,e.loaded*100/e.total);
+      $('ota_bar').style.width=p.toFixed(1)+'%';
+      $('ota_pct').textContent=p.toFixed(1)+'%';
+    }
+  };
+  xhr.onload=()=>{
+    if(xhr.status===200&&xhr.responseText==='OK'){
+      $('ota_bar').style.width='100%';$('ota_pct').textContent='100%';
+      toast('升级成功，设备正在重启...');
+    }else{
+      toast('升级失败: '+(xhr.responseText||xhr.status));
+      btn.disabled=false;btn.textContent='上传本地固件升级';
+    }
+  };
+  xhr.onerror=()=>{toast('上传中断，请检查网络');btn.disabled=false;btn.textContent='上传本地固件升级';};
+  xhr.send(f);
+}
 async function startOta(){
   const url=$('ota_url').value.trim();
   if(!url.startsWith('http://')){toast('请输入以 http:// 开头的固件地址');return;}
