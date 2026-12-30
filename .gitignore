@@ -9,5 +9,7 @@ mico-os/
 .project
 .gdbinit
 .openocd_cfg
+.pio/
+release/
 
 TC1/http_server/web/assets/*
