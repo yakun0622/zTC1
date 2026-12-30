@@ -16,14 +16,14 @@
 #define wifi_log(M, ...) custom_log("WIFI", M, ##__VA_ARGS__); web_log("WIFI", M, ##__VA_ARGS__);
 #define power_log(M, ...) custom_log("POWER", M, ##__VA_ARGS__); web_log("POWER", M, ##__VA_ARGS__);
 
-#define VERSION "v2.2.1"
+#define VERSION "v2.2.2"
 
 #define TYPE 1
 #define TYPE_NAME "zTC1"
 
 #define ZTC1_NAME "zTC1-%s"
 
-#define USER_CONFIG_VERSION 0x22
+#define USER_CONFIG_VERSION 0x23
 #define SETTING_MQTT_STRING_LENGTH_MAX 32 //必须4字节对齐。
 
 #define SOCKET_NAME_LENGTH   32
@@ -63,6 +63,10 @@ typedef struct
     int task_count;
     pTimedTask task_top;
     struct TimedTask timed_tasks[MAX_TASK_NUM];
+    char led_enable;        // 1:开启指示灯 0:关闭指示灯
+    char child_lock;        // 0:关闭童锁 1:开启童锁(屏蔽短按)
+    char power_on_state;    // 0:保持断电前 1:来电全关 2:来电全开
+    unsigned char btn_mask; // 按键短按控制的插口掩码 bit0~bit5
 } user_config_t;
 
 extern char rtc_init;

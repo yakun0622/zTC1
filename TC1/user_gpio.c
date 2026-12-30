@@ -9,9 +9,24 @@ char socket_status[32] = { 0 };
 
 void UserLedSet(char x)
 {
+    if (user_config && !user_config->led_enable)
+    {
+        MicoGpioOutputLow(Led);
+        return;
+    }
     if (x == -1)
         MicoGpioOutputTrigger(Led);
     else if (x)
+        MicoGpioOutputHigh(Led);
+    else
+        MicoGpioOutputLow(Led);
+}
+
+void UserLedRefresh(void)
+{
+    if (user_config && !user_config->led_enable)
+        MicoGpioOutputLow(Led);
+    else if (RelayOut())
         MicoGpioOutputHigh(Led);
     else
         MicoGpioOutputLow(Led);
@@ -118,21 +133,36 @@ static void KeyLong10sPress(void)
 }
 static void KeyShortPress(void)
 {
-    char i;
-
-    if (RelayOut())
+    int i;
+    if (user_config->child_lock)
     {
-        UserRelaySetAll(0);
-    }
-    else
-    {
-        UserRelaySetAll(1);
+        key_log("child_lock enabled, ignore short press");
+        return;
     }
 
+    unsigned char mask = user_config->btn_mask;
+    if (mask == 0) return;
+
+    bool any_on = false;
     for (i = 0; i < SOCKET_NUM; i++)
     {
-        UserMqttSendSocketState(i);
+        if ((mask & (1 << i)) && user_config->socket_status[i] != 0)
+        {
+            any_on = true;
+            break;
+        }
     }
+
+    unsigned char target = any_on ? 0 : 1;
+    for (i = 0; i < SOCKET_NUM; i++)
+    {
+        if (mask & (1 << i))
+        {
+            UserRelaySet(i, target);
+            UserMqttSendSocketState(i);
+        }
+    }
+    mico_system_context_update(sys_config);
 }
 mico_timer_t user_key_timer;
 uint16_t key_time = 0;

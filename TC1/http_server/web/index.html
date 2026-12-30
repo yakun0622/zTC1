@@ -111,8 +111,8 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
 <header>
   <div class="hdr">
     <div class="brand">
-      <h1 id="dev_name">zTC1</h1>
-      <span class="badge" id="ver_badge">v2.2.1</span>
+      <h1 id="dev_name" style="cursor:pointer" title="点击修改设备名称" onclick="renameDev()">zTC1</h1>
+      <span class="badge" id="ver_badge">v2.2.2</span>
     </div>
     <div class="badges">
       <span class="badge" id="wifi_badge"><span class="dot"></span><span id="wifi_mode_txt">Wi-Fi</span></span>
@@ -142,6 +142,18 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       </div>
     </div>
     <div class="grid" id="skt_grid"></div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="card-hd"><h2>设备开关</h2></div>
+      <div class="kv" style="align-items:center">
+        <div><div style="font-weight:600;color:var(--text)">指示灯</div><div style="font-size:11px;color:var(--muted)">关闭后夜间熄灯不刺眼</div></div>
+        <label class="sw"><input type="checkbox" id="opt_led" checked onchange="saveOpts()"><span class="slider"></span></label>
+      </div>
+      <div class="kv" style="align-items:center">
+        <div><div style="font-weight:600;color:var(--text)">童锁</div><div style="font-size:11px;color:var(--muted)">开启后禁用机身物理按键短按</div></div>
+        <label class="sw"><input type="checkbox" id="opt_lock" onchange="saveOpts()"><span class="slider"></span></label>
+      </div>
+    </div>
   </section>
 
   <!-- PAGE 2: TIMERS -->
@@ -231,6 +243,22 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
       </div>
       <button class="btn btn-primary" style="width:100%" onclick="saveMqtt()">保存 MQTT 配置</button>
     </div>
+
+    <div class="card">
+      <div class="card-hd"><h2>设备偏好与按键自定义</h2></div>
+      <div class="field">
+        <label>断电来电恢复状态</label>
+        <select id="opt_pwr" onchange="saveOpts()">
+          <option value="0">保持断电前状态</option>
+          <option value="1">来电全部关闭</option>
+          <option value="2">来电全部开启</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>物理按键短按控制范围（点击勾选/取消）</label>
+        <div class="chips" id="btn_mask_chips"></div>
+      </div>
+    </div>
   </section>
 
   <!-- PAGE 4: SYSTEM -->
@@ -285,7 +313,7 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
 
 <script>
 const $=id=>document.getElementById(id);
-let S={sockets:[1,1,1,1,1,1],names:['插座-1','插座-2','插座-3','插座-4','插座-5','插座-6'],mode:1,staSsid:'',staPwd:'',apSsid:'',apPwd:'',netMode:1,pwIdx:0,powers:[],nowOffset:0,busy:false};
+let S={sockets:[1,1,1,1,1,1],names:['插座-1','插座-2','插座-3','插座-4','插座-5','插座-6'],mode:1,staSsid:'',staPwd:'',apSsid:'',apPwd:'',netMode:1,pwIdx:0,powers:[],nowOffset:0,busy:false,led:1,lock:0,pwrOn:0,btnMask:63,devName:'zTC1'};
 const WDAYS=['仅一次','每周一','每周二','每周三','每周四','每周五','每周六','每周日','每天'];
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),2400);}
@@ -326,6 +354,37 @@ function renderSockets(){
   const c1=$('cd_skt').value||'1',c2=$('tk_skt').value||'1';
   $('cd_skt').innerHTML=opts;$('cd_skt').value=c1;
   $('tk_skt').innerHTML=opts;$('tk_skt').value=c2;
+  renderBtnMask();
+}
+function renderBtnMask(){
+  $('btn_mask_chips').innerHTML=S.names.map((n,i)=>{
+    const on=(S.btnMask&(1<<i))!==0;
+    return `<span class="chip ${on?'active':''}" onclick="toggleBtnBit(${i})">${on?'✓ ':''}${esc(n||('插座-'+(i+1)))}</span>`;
+  }).join('');
+}
+function toggleBtnBit(i){S.btnMask^=(1<<i);renderBtnMask();saveOpts();}
+async function saveOpts(){
+  S.led=$('opt_led').checked?1:0;
+  S.lock=$('opt_lock').checked?1:0;
+  S.pwrOn=parseInt($('opt_pwr').value)||0;
+  S.busy=true;
+  try{
+    const r=await api('/device/opts','POST',`${S.led} ${S.lock} ${S.pwrOn} ${S.btnMask}`);
+    if(r==='OK')toast('设置已保存');
+    else toast('保存失败');
+  }catch(e){toast('请求失败');}
+  S.busy=false;
+}
+async function renameDev(){
+  const nv=prompt('请输入设备名称 (如 TC1-厨房):',S.devName||'zTC1');
+  if(nv===null)return;
+  const clean=nv.trim().slice(0,24);
+  if(!clean)return;
+  try{
+    const r=await api('/device/name','POST',clean);
+    if(r==='OK'){S.devName=clean;$('dev_name').textContent=clean+' ✎';toast('设备名称已保存');}
+    else toast('保存失败');
+  }catch(e){toast('请求失败');}
 }
 function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 
@@ -378,8 +437,13 @@ async function loadStatus(){
     if(Array.isArray(d.socket_names))S.names=d.socket_names;
     S.mode=d.mode;S.staSsid=d.station_ssid||'';S.staPwd=d.station_pwd||'';S.apSsid=d.ap_ssid||'';S.apPwd=d.ap_pwd||'';
     if(d.now&&d.now>1600000000)S.nowOffset=d.now-Math.floor(Date.now()/1000);
-    $('dev_name').textContent=d.device_name||'zTC1';
-    $('ver_badge').textContent=d.version||'v2.2.0';
+    S.devName=d.device_name||'zTC1';
+    $('dev_name').textContent=S.devName+' ✎';
+    $('ver_badge').textContent=d.version||'v2.2.2';
+    if(d.led!==undefined){S.led=d.led?1:0;$('opt_led').checked=!!S.led;}
+    if(d.child_lock!==undefined){S.lock=d.child_lock?1:0;$('opt_lock').checked=!!S.lock;}
+    if(d.power_on!==undefined){S.pwrOn=d.power_on;$('opt_pwr').value=String(S.pwrOn);}
+    if(d.btn_mask!==undefined){S.btnMask=d.btn_mask;}
     $('i_ver').textContent=d.version||'-';
     $('i_mac').textContent=d.mac||'-';
     $('i_ip').textContent=d.ip||'-';
@@ -416,6 +480,8 @@ async function pollPower(){
     $('w_val').textContent=((d.p_count||0)*0.000000475).toFixed(3);
     $('i_up').textContent=d.up_time||'-';
     if(d.mqtt_connected!==undefined)updateBadges(d.mqtt_connected);
+    if(d.led!==undefined){S.led=d.led?1:0;$('opt_led').checked=!!S.led;}
+    if(d.child_lock!==undefined){S.lock=d.child_lock?1:0;$('opt_lock').checked=!!S.lock;}
   }catch(e){}
 }
 

@@ -181,7 +181,12 @@ static int HttpGetTc1Status(httpd_request_t *req)
         s_ssid, s_pwd, s_ap, s_ap_pwd, s_mq_ip, MQTT_SERVER_PORT, s_mq_usr, s_mq_pwd,
         UserMqttIsConnect() ? 1 : 0,
         VERSION, str_mac, s_dev,
-        ip_status.ip, ip_status.mask, ip_status.gateway, (long)time(NULL), 0L);
+        ip_status.ip, ip_status.mask, ip_status.gateway,
+        user_config->led_enable ? 1 : 0,
+        user_config->child_lock ? 1 : 0,
+        (int)user_config->power_on_state,
+        (int)user_config->btn_mask,
+        (long)time(NULL), 0L);
 
     OSStatus err = kNoErr;
     send_http(tc1_status, strlen(tc1_status), exit, &err);
@@ -218,6 +223,58 @@ static int HttpSetSocketName(httpd_request_t *req)
             send_http("OK", 2, exit, &err);
             return err;
         }
+    }
+    send_http("NO", 2, exit, &err);
+exit:
+    return err;
+}
+
+static int HttpSetDeviceName(httpd_request_t *req)
+{
+    OSStatus err = kNoErr;
+    char buf[40] = { 0 };
+    err = httpd_get_data(req, buf, sizeof(buf) - 1);
+    require_noerr(err, exit);
+    SanitizeJsonField(buf);
+    if (buf[0] != 0)
+    {
+        strncpy(sys_config->micoSystemConfig.name, buf, 31);
+        sys_config->micoSystemConfig.name[31] = 0;
+        mico_system_context_update(sys_config);
+        send_http("OK", 2, exit, &err);
+        return err;
+    }
+    send_http("NO", 2, exit, &err);
+exit:
+    return err;
+}
+
+static int HttpSetDeviceOpts(httpd_request_t *req)
+{
+    OSStatus err = kNoErr;
+    char buf[48] = { 0 };
+    err = httpd_get_data(req, buf, sizeof(buf) - 1);
+    require_noerr(err, exit);
+
+    int led = user_config->led_enable;
+    int lock = user_config->child_lock;
+    int pwr = user_config->power_on_state;
+    int mask = user_config->btn_mask;
+    if (sscanf(buf, "%d %d %d %d", &led, &lock, &pwr, &mask) == 4)
+    {
+        user_config->led_enable = led ? 1 : 0;
+        user_config->child_lock = lock ? 1 : 0;
+        user_config->power_on_state = (pwr >= 0 && pwr <= 2) ? (char)pwr : 0;
+        user_config->btn_mask = (unsigned char)(mask & 0x3F);
+        UserLedRefresh();
+        mico_system_context_update(sys_config);
+        if (UserMqttIsConnect())
+        {
+            UserMqttSendLedState();
+            UserMqttSendLockState();
+        }
+        send_http("OK", 2, exit, &err);
+        return err;
     }
     send_http("NO", 2, exit, &err);
 exit:
@@ -289,7 +346,8 @@ static int HttpGetPowerInfo(httpd_request_t *req)
 
     char* powers = GetPowerRecord(idx);
     char* sockets = GetSocketStatus();
-    sprintf(power_info_json, POWER_INFO_JSON, sockets, power_record.idx, PW_NUM, p_count, real_time_power / 10, powers, up_time, UserMqttIsConnect() ? 1 : 0);
+    sprintf(power_info_json, POWER_INFO_JSON, sockets, power_record.idx, PW_NUM, p_count, real_time_power / 10, powers, up_time,
+        UserMqttIsConnect() ? 1 : 0, user_config->led_enable ? 1 : 0, user_config->child_lock ? 1 : 0);
     send_http(power_info_json, strlen(power_info_json), exit, &err);
 exit:
     return err;
@@ -600,6 +658,8 @@ const struct httpd_wsgi_call g_app_handlers[] = {
     { "/assets", HTTPD_HDR_ADD_SERVER|HTTPD_HDR_ADD_CONN_CLOSE, APP_HTTP_FLAGS_NO_EXACT_MATCH, HttpGetAssets, NULL, NULL, NULL },
     { "/socket/name", HTTPD_HDR_DEFORT, 0, NULL, HttpSetSocketName, NULL, NULL },
     { "/socket", HTTPD_HDR_DEFORT, 0, NULL, HttpSetSocketStatus, NULL, NULL },
+    { "/device/name", HTTPD_HDR_DEFORT, 0, NULL, HttpSetDeviceName, NULL, NULL },
+    { "/device/opts", HTTPD_HDR_DEFORT, 0, NULL, HttpSetDeviceOpts, NULL, NULL },
     { "/status", HTTPD_HDR_DEFORT, 0, HttpGetTc1Status, NULL, NULL, NULL },
     { "/power", HTTPD_HDR_DEFORT, 0, HttpGetPowerInfo, HttpGetPowerInfo, NULL, NULL },
     { "/wifi/config", HTTPD_HDR_DEFORT, 0, HttpGetWifiConfig, HttpSetWifiConfig, NULL, NULL },

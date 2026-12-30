@@ -7,6 +7,7 @@
 extern char socket_status[32];
 
 void UserLedSet(char x);
+void UserLedRefresh(void);
 void KeyInit(void);
 void UserRelaySet(unsigned char x,unsigned char y);
 void UserRelaySetAll(char y);

@@ -23,7 +23,11 @@ extern OSStatus UserMqttInit(void);
 extern OSStatus UserMqttSend(char *arg);
 extern bool UserMqttIsConnect(void);
 extern OSStatus UserMqttSendSocketState(char socket_id);
+extern OSStatus UserMqttSendLedState(void);
+extern OSStatus UserMqttSendLockState(void);
 extern void UserMqttHassAuto(char socket_id);
+extern void UserMqttHassAutoLed(void);
+extern void UserMqttHassAutoLock(void);
 extern void UserMqttHassPower(void);
 extern void UserMqttHassAutoPower(void);
 #endif

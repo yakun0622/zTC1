@@ -83,6 +83,12 @@ void UserMqttTimerFunc(void *arg)
         case 7:
             UserMqttHassAutoPower();
             break;
+        case 8:
+            UserMqttHassAutoLed();
+            break;
+        case 9:
+            UserMqttHassAutoLock();
+            break;
         default:
             mico_stop_timer(&timer_handle);
             break;
@@ -257,6 +263,8 @@ void MqttClientThread(mico_thread_arg_t arg)
     {
         UserMqttSendSocketState(i);
     }
+    UserMqttSendLedState();
+    UserMqttSendLockState();
 
     mico_init_timer(&timer_handle, 150, UserMqttTimerFunc, &arg);
     mico_start_timer(&timer_handle);
@@ -390,6 +398,26 @@ void ProcessHaCmd(char* cmd)
         mqtt_log("set socket[%d] on[%d]", i, on);
         UserRelaySet(i, on);
         UserMqttSendSocketState(i);
+        mico_system_context_update(sys_config);
+    }
+    else if (strncmp(cmd, "set led ", 8) == 0)
+    {
+        int on = 1;
+        sscanf(cmd, "set led %19s %d", mac, &on);
+        if (strcmp(mac, str_mac)) return;
+        user_config->led_enable = on ? 1 : 0;
+        UserLedRefresh();
+        mico_system_context_update(sys_config);
+        UserMqttSendLedState();
+    }
+    else if (strncmp(cmd, "set lock ", 9) == 0)
+    {
+        int on = 0;
+        sscanf(cmd, "set lock %19s %d", mac, &on);
+        if (strcmp(mac, str_mac)) return;
+        user_config->child_lock = on ? 1 : 0;
+        mico_system_context_update(sys_config);
+        UserMqttSendLockState();
     }
 }
 
@@ -516,6 +544,66 @@ void UserMqttHassPower(void)
     sprintf(topic_buf, "homeassistant/sensor/%s/power/state", str_mac);
     sprintf(send_buf, "{\"power\":\"%.1f\"}", real_time_power/10);
     UserMqttSendTopic(topic_buf, send_buf, 0);
+}
+
+OSStatus UserMqttSendLedState(void)
+{
+    char send_buf[48], topic_buf[64];
+    sprintf(topic_buf, "homeassistant/switch/%s/led/state", str_mac);
+    sprintf(send_buf, "set led %s %d", str_mac, user_config->led_enable ? 1 : 0);
+    return UserMqttSendTopic(topic_buf, send_buf, 1);
+}
+
+OSStatus UserMqttSendLockState(void)
+{
+    char send_buf[48], topic_buf[64];
+    sprintf(topic_buf, "homeassistant/switch/%s/child_lock/state", str_mac);
+    sprintf(send_buf, "set lock %s %d", str_mac, user_config->child_lock ? 1 : 0);
+    return UserMqttSendTopic(topic_buf, send_buf, 1);
+}
+
+void UserMqttHassAutoLed(void)
+{
+    char *send_buf = (char *)malloc(320);
+    char *topic_buf = (char *)malloc(64);
+    if (send_buf && topic_buf)
+    {
+        sprintf(topic_buf, "homeassistant/switch/%s/led/config", str_mac);
+        sprintf(send_buf,
+            "{\"name\":\"TC1_%s_LED\","
+            "\"uniq_id\":\"%s_led\","
+            "\"icon\":\"mdi:led-on\","
+            "\"stat_t\":\"homeassistant/switch/%s/led/state\","
+            "\"cmd_t\":\"device/ztc1/set\","
+            "\"pl_on\":\"set led %s 1\","
+            "\"pl_off\":\"set led %s 0\"}",
+            str_mac + 8, str_mac, str_mac, str_mac, str_mac);
+        UserMqttSendTopic(topic_buf, send_buf, 1);
+    }
+    if (send_buf) free(send_buf);
+    if (topic_buf) free(topic_buf);
+}
+
+void UserMqttHassAutoLock(void)
+{
+    char *send_buf = (char *)malloc(320);
+    char *topic_buf = (char *)malloc(64);
+    if (send_buf && topic_buf)
+    {
+        sprintf(topic_buf, "homeassistant/switch/%s/child_lock/config", str_mac);
+        sprintf(send_buf,
+            "{\"name\":\"TC1_%s_ChildLock\","
+            "\"uniq_id\":\"%s_lock\","
+            "\"icon\":\"mdi:lock\","
+            "\"stat_t\":\"homeassistant/switch/%s/child_lock/state\","
+            "\"cmd_t\":\"device/ztc1/set\","
+            "\"pl_on\":\"set lock %s 1\","
+            "\"pl_off\":\"set lock %s 0\"}",
+            str_mac + 8, str_mac, str_mac, str_mac, str_mac);
+        UserMqttSendTopic(topic_buf, send_buf, 1);
+    }
+    if (send_buf) free(send_buf);
+    if (topic_buf) free(topic_buf);
 }
 
 bool UserMqttIsConnect()

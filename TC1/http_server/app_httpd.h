@@ -66,11 +66,15 @@
 "\"ip\":\"%s\","\
 "\"mask\":\"%s\","\
 "\"gateway\":\"%s\","\
+"\"led\":%d,"\
+"\"child_lock\":%d,"\
+"\"power_on\":%d,"\
+"\"btn_mask\":%d,"\
 "\"now\":%ld,"\
 "\"up_time\":%ld"\
 "}"
 
-#define POWER_INFO_JSON "{\"sockets\":\"%s\",\"idx\":%d,\"len\":%d,\"p_count\":%ld,\"real_power\":%.1f,\"powers\":[%s],\"up_time\":\"%s\",\"mqtt_connected\":%d}"
+#define POWER_INFO_JSON "{\"sockets\":\"%s\",\"idx\":%d,\"len\":%d,\"p_count\":%ld,\"real_power\":%.1f,\"powers\":[%s],\"up_time\":\"%s\",\"mqtt_connected\":%d,\"led\":%d,\"child_lock\":%d}"
 
 int AppHttpdStart(void);
 int AppHttpdStop();

@@ -36,6 +36,10 @@ void appRestoreDefault_callback(void * const user_config_data, uint32_t size)
     {
         userConfigDefault->timed_tasks[i].on_use = false;
     }
+    userConfigDefault->led_enable = 1;
+    userConfigDefault->child_lock = 0;
+    userConfigDefault->power_on_state = 0;
+    userConfigDefault->btn_mask = 0x3F;
     //mico_system_context_update(sys_config);
 }
 
@@ -70,7 +74,18 @@ int application_start(void)
         open_ap = true;
     }
 
-    if (user_config->version != USER_CONFIG_VERSION)
+    if (user_config->version == 0x22)
+    {
+        // In-place migration from v2.2.1 -> v2.2.2: preserve all existing settings
+        user_config->led_enable = 1;
+        user_config->child_lock = 0;
+        user_config->power_on_state = 0;
+        user_config->btn_mask = 0x3F;
+        user_config->version = USER_CONFIG_VERSION;
+        mico_system_context_update(sys_config);
+        tc1_log("Migrated user_config 0x22 -> 0x23");
+    }
+    else if (user_config->version != USER_CONFIG_VERSION)
     {
         tc1_log("WARNING: user_config version mismatch (%d != %d), resetting user params only (Wi-Fi kept)!",
             user_config->version, USER_CONFIG_VERSION);
@@ -82,7 +97,10 @@ int application_start(void)
     for (i = 0; i < Relay_NUM; i++)
     {
         MicoGpioInitialize(Relay[i], OUTPUT_PUSH_PULL);
-        UserRelaySet(i, user_config->socket_status[i]);
+        unsigned char init_on = user_config->socket_status[i];
+        if (user_config->power_on_state == 1) init_on = 0;
+        else if (user_config->power_on_state == 2) init_on = 1;
+        UserRelaySet(i, init_on);
     }
     MicoSysLed(0);
 
