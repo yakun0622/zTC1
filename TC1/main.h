@@ -16,14 +16,14 @@
 #define wifi_log(M, ...) custom_log("WIFI", M, ##__VA_ARGS__); web_log("WIFI", M, ##__VA_ARGS__);
 #define power_log(M, ...) custom_log("POWER", M, ##__VA_ARGS__); web_log("POWER", M, ##__VA_ARGS__);
 
-#define VERSION "v2.1.6"
+#define VERSION "v2.2.0"
 
 #define TYPE 1
 #define TYPE_NAME "zTC1"
 
 #define ZTC1_NAME "zTC1-%s"
 
-#define USER_CONFIG_VERSION 8
+#define USER_CONFIG_VERSION 9
 #define SETTING_MQTT_STRING_LENGTH_MAX 32 //必须4字节对齐。
 
 #define SOCKET_NAME_LENGTH   32
@@ -55,6 +55,7 @@ typedef struct
     char mqtt_user[SETTING_MQTT_STRING_LENGTH_MAX];
     char mqtt_password[SETTING_MQTT_STRING_LENGTH_MAX];
     char socket_status[SOCKET_NUM]; //记录当前开关
+    char socket_name[SOCKET_NUM][SOCKET_NAME_LENGTH]; //自定义插座名称
     char user[maxNameLen];
     WiFiEvent last_wifi_status;
     char ap_name[32];
@@ -70,5 +71,6 @@ extern char str_mac[16];
 extern system_config_t* sys_config;
 extern user_config_t* user_config;
 extern mico_gpio_t Relay[Relay_NUM];
+extern void appRestoreDefault_callback(void * const user_config_data, uint32_t size);
 
 #endif

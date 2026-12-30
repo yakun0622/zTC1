@@ -1,46 +1,28 @@
-#! /bin/env python3
+#!/usr/bin/env python3
 
-import os
-import glob
-import binascii
 import gzip
+import io
 import re
 
-try:
-    io = __import__("io").BytesIO
-except:
-    io = __import__("StringIO").StringIO
 
 def gen(dat, fn):
-    try:
-        s = ','.join(["0x%02x" % c for c in dat])
-    except:
-        s = ','.join(["0x"+binascii.hexlify(c) for c in dat])
-
-    s = re.sub("((?:0x.+?,){16})", "\\1\n", s)
-
+    s = ','.join(f"0x{b:02x}" for b in dat)
+    s = re.sub(r"((?:0x[0-9a-f]{2},){16})", r"\1\n", s)
     fn = re.sub(r"[^\w]", "_", fn)
-    print("const unsigned char %s[0x%x] = {\n%s};" % (fn, len(dat), s))
+    return f"const unsigned char {fn}[0x{len(dat):x}] = {{\n{s}}};\n"
 
-def gz_gen(s, fn):
-    dat = io()
-    with gzip.GzipFile(fileobj=dat, mode="w") as f:
-        f.write(s)
-    dat = dat.getvalue()
-    gen(dat, fn)
 
-def pack(path, name):
-    s = b''
-    for fn in glob.glob(path):
-        s += ("/*%s*/\n" % fn).encode('utf-8')
-        s += open(fn, 'rb').read()
-    gz_gen(s, name)
+def gz_gen(raw_bytes, fn):
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=buf, mtime=0) as f:
+        f.write(raw_bytes)
+    return gen(buf.getvalue(), fn)
 
-pack('web/*.js', 'js_pack')
-pack('web/*.css', 'css_pack')
 
-for fn in glob.glob('web/*.html'):
-    gz_gen(open(fn, 'rb').read(), fn)
-
-for fn in glob.glob('web/*.woff2'):
-    gen(open(fn, 'rb').read(), fn)
+if __name__ == "__main__":
+    with open("web/index.html", "rb") as f:
+        raw = f.read()
+    out = gz_gen(raw, "web_index_html")
+    with open("web_data.c", "w", encoding="utf-8") as f:
+        f.write(out)
+    print(f"Packed web/index.html: raw={len(raw)} bytes, gzip={out.count('0x')} bytes -> web_data.c")

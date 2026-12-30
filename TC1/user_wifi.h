@@ -19,7 +19,7 @@ enum
 #define ZZ_AP_DNS_SERVER "192.168.0.1"
 #define ZZ_AP_NET_MASK   "255.255.255.0"
 
-#define WIFI_SCAN_RESULT_JSON "{'success':%d,'ssids':[%s],'secs':[%s]}"
+#define WIFI_SCAN_RESULT_JSON "{\"success\":%d,\"ssids\":[%s],\"secs\":[%s]}"
 extern bool scaned;
 extern char* wifi_ret;
 extern char wifi_status;

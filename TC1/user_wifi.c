@@ -42,11 +42,7 @@ static void WifiStatusCallback(WiFiEvent status, void* arg)
     }
     else if (status == NOTIFY_STATION_DOWN) //wifi断开
     {
-        //user_config->last_wifi_status = status;
-        sys_config->micoSystemConfig.reserved = status;
-        mico_system_context_update(sys_config);
-
-        ApInit(false); //打开AP
+        wifi_log("wifi disconnected, waiting for reconnect...");
 
         wifi_status = WIFI_STATE_NOCONNECT;
         if (!mico_rtos_is_timer_running(&wifi_led_timer))
@@ -69,29 +65,30 @@ void WifiScanCallback(ScanResult_adv* scan_ret, void* arg)
     wifi_log("wifi_scan_callback ApNum[%d] ApList[0](%s)", count, scan_ret->ApList[0].ssid);
 
     int i = 0;
-    wifi_ret = malloc(sizeof(char)*count * (32 + 2) + 50);
-    char* ssids = malloc(sizeof(char)*count * 32);
-    char* secs = malloc(sizeof(char)*count * 2 + 1);
+    int valid_cnt = 0;
+    wifi_ret = malloc(sizeof(char)*(count + 1) * (32 + 4) + 64);
+    char* ssids = malloc(sizeof(char)*(count + 1) * 36 + 2);
+    char* secs = malloc(sizeof(char)*(count + 1) * 4 + 2);
+    ssids[0] = 0;
+    secs[0] = 0;
     char* tmp1 = ssids;
     char* tmp2 = secs;
     for (; i < count; i++)
     {
-        /*
-        ApInfo* ap = (ApInfo*)&scan_ret->ApList[i];
-        uint8_t* mac = (uint8_t*)ap->bssid;
-        wifi_log("wifi_scan_callback ssid[%16s] bssid[%02X-%02X-%02X-%02X-%02X-%02X] security[%d]",
-            ap->ssid, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], ap->security);
-        */
         char* ssid = scan_ret->ApList[i].ssid;
-        //排除隐藏的wifi和SSID带'或"的我wifi
-        if (ssid[0] == 0 || strstr(ssid, "'") || strstr(ssid, "\"")) continue;
-        sprintf(tmp1, "'%s',", ssid);
+        //排除隐藏的wifi和SSID带'或"或\的wifi
+        if (ssid[0] == 0 || strstr(ssid, "'") || strstr(ssid, "\"") || strstr(ssid, "\\")) continue;
+        sprintf(tmp1, "\"%s\",", ssid);
         tmp1 += (strlen(ssid) + 3);
         sprintf(tmp2, "%d,", scan_ret->ApList[i].security%10);
         tmp2 += 2;
+        valid_cnt++;
     }
-    *(--tmp1) = 0;
-    *(--tmp2) = 0;
+    if (valid_cnt > 0)
+    {
+        *(--tmp1) = 0;
+        *(--tmp2) = 0;
+    }
 
     sprintf(wifi_ret, WIFI_SCAN_RESULT_JSON, 1, ssids, secs);
 
@@ -182,7 +179,7 @@ void ApConfig(char* name, char* key)
 
 void ApInit(bool use_defaul)
 {
-    if (use_defaul)
+    if (use_defaul || user_config->ap_name[0] == 0)
     {
         sprintf(user_config->ap_name, ZZ_AP_NAME, str_mac + 6);
         sprintf(user_config->ap_key, "%s", ZZ_AP_KEY);

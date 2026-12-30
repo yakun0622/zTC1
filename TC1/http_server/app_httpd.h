@@ -47,25 +47,30 @@
     require_noerr_action(*(P_ERR), LABEL, http_log("ERROR: Unable to send http DATA body."));    \
 
 #define TC1_STATUS_JSON \
-"{\
-    'sockets':'%s',\
-    'mode':%d,\
-    'station_ssid':'%s',\
-    'station_pwd':'%s',\
-    'ap_ssid':'%s',\
-    'ap_pwd':'%s',\
-    'mqtt_addr':'%s',\
-    'mqtt_port':%d,\
-    'mqtt_usr':'%s',\
-    'mqtt_pwd':'%s',\
-    'version':'%s',\
-    'ip':'%s',\
-    'mask':'%s',\
-    'gateway':'%s',\
-    'up_time':%ld\
-}"
+"{"\
+"\"sockets\":\"%s\","\
+"\"socket_names\":[%s],"\
+"\"mode\":%d,"\
+"\"station_ssid\":\"%s\","\
+"\"station_pwd\":\"%s\","\
+"\"ap_ssid\":\"%s\","\
+"\"ap_pwd\":\"%s\","\
+"\"mqtt_addr\":\"%s\","\
+"\"mqtt_port\":%d,"\
+"\"mqtt_usr\":\"%s\","\
+"\"mqtt_pwd\":\"%s\","\
+"\"mqtt_connected\":%d,"\
+"\"version\":\"%s\","\
+"\"mac\":\"%s\","\
+"\"device_name\":\"%s\","\
+"\"ip\":\"%s\","\
+"\"mask\":\"%s\","\
+"\"gateway\":\"%s\","\
+"\"now\":%ld,"\
+"\"up_time\":%ld"\
+"}"
 
-#define POWER_INFO_JSON "{'sockets':'%s','idx':%d,'len':%d,'p_count':%ld,'powers':[%s],'up_time':'%s'}"
+#define POWER_INFO_JSON "{\"sockets\":\"%s\",\"idx\":%d,\"len\":%d,\"p_count\":%ld,\"real_power\":%.1f,\"powers\":[%s],\"up_time\":\"%s\",\"mqtt_connected\":%d}"
 
 int AppHttpdStart(void);
 int AppHttpdStop();

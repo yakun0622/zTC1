@@ -4,5 +4,10 @@ build
 zTC1.*
 *.bin
 *.rar
+mico-os/
+.mico
+.project
+.gdbinit
+.openocd_cfg
 
 TC1/http_server/web/assets/*

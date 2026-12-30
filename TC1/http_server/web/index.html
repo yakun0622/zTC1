@@ -1,1005 +1,552 @@
 ﻿<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="description" content="A front-end template that helps you build fast, modern mobile web apps.">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
-    <title>zTC1</title>
-    <meta name="mobile-web-app-capable" content="yes">
-    <link rel="icon" sizes="192x192" href="http://yuntong.icu/tc1/images/android-desktop.png">
-    <!-- Add to homescreen for Safari on iOS -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <meta name="apple-mobile-web-app-title" content="Material Design Lite">
-    <link rel="apple-touch-icon-precomposed" href="http://yuntong.icu/tc1/images/ios-desktop.png">
-    <!-- Tile icon for Win8 (144x144 + tile color) -->
-    <meta name="msapplication-TileImage" content="http://yuntong.icu/tc1/images/touch/ms-touch-icon-144x144-precomposed.png">
-    <meta name="msapplication-TileColor" content="#3372DF">
-    <link rel="shortcut icon" href="http://yuntong.icu/tc1/images/favicon.png">
-    <link rel="stylesheet" href="assets/css_pack.css">
-  </head>
-  <body>
-    <div class="demo-layout mdl-layout mdl-js-layout mdl-layout--fixed-drawer mdl-layout--fixed-header">
-      <header class="demo-header mdl-layout__header">
-        <div class="mdl-layout__header-row">
-          <span class="mdl-layout-title">TC1</span>
-          <div class="mdl-layout-spacer"></div>
-          <div class="mdl-textfield mdl-js-textfield mdl-textfield--expandable">
-            <label class="mdl-button mdl-js-button mdl-button--icon" for="search">
-              <i class="material-icons"><svg><use xlink:href="#icon-search" /></svg></i>
-            </label>
-            <div class="mdl-textfield__expandable-holder">
-              <input class="mdl-textfield__input" type="text" id="search">
-              <label class="mdl-textfield__label" for="search">Enter your query...</label>
-            </div>
-          </div>
-          <button class="mdl-button mdl-js-button mdl-js-ripple-effect mdl-button--icon" id="hdrbtn">
-            <i class="material-icons"><svg><use xlink:href="#icon-more_vert" /></svg></i>
-          </button>
-          <ul class="mdl-menu mdl-js-menu mdl-js-ripple-effect mdl-menu--bottom-right" for="hdrbtn">
-            <li class="mdl-menu__item" onclick="ChangeLanguage('en')">English</li>
-            <li class="mdl-menu__item" onclick="ChangeLanguage('cn')">中文</li>
-            <li class="mdl-menu__item" onclick="ChangeLanguage('jp')">日本語</li>
-          </ul>
-        </div>
-      </header>
-      <div class="demo-drawer mdl-layout__drawer mdl-color--blue-grey-900 mdl-color-text--blue-grey-50">
-        <header class="demo-drawer-header">
-          <!-- <img src="http://yuntong.icu/tc1/images/user.jpg" class="demo-avatar"> -->
-          <!-- <img width="112px" src="assets/user2.svg" class="demo-avatar"/> -->
-          <svg width="112pt" height="112pt" viewBox="0 0 112 112" class="demo-avatar"><use xlink:href="#img-user"/></svg>
-          <div class="demo-avatar-dropdown">
-            <span>hello@example.com</span>
-            <div class="mdl-layout-spacer"></div>
-            <button id="accbtn" class="mdl-button mdl-js-button mdl-js-ripple-effect mdl-button--icon">
-              <i class="material-icons" role="presentation"><svg><use xlink:href="#icon-arrow_drop_down" /></svg></i>
-              <span class="visuallyhidden">Accounts</span>
-            </button>
-            <ul class="mdl-menu mdl-menu--bottom-right mdl-js-menu mdl-js-ripple-effect" for="accbtn">
-              <li class="mdl-menu__item">hello@example.com</li>
-              <li class="mdl-menu__item">info@example.com</li>
-              <li class="mdl-menu__item"><i class="material-icons"><svg><use xlink:href="#icon-add" /></svg></i>Add another account...</li>
-            </ul>
-          </div>
-        </header>
-        <nav class="demo-navigation mdl-navigation mdl-color--blue-grey-800">
-          <a class="mdl-navigation__link mdl-nav-active" href="javascript:ShowPage(1);">
-            <i class="mdl-color-text--blue-grey-400 material-icons" role="presentation">
-              <svg><use xlink:href="#icon-home" /></svg>
-            </i>
-            <span class="lang" langKey="Home">主页</span>
-          </a>
-          <a class="mdl-navigation__link" href="javascript:ShowPage(2);">
-            <i class="mdl-color-text--blue-grey-400 material-icons" role="presentation">
-              <svg><use xlink:href="#icon-settings" /></svg>
-            </i>
-            <span class="lang" langKey="Config">设置</span>
-          </a>
-          <a class="mdl-navigation__link" href="javascript:ShowPage(3);">
-            <i class="mdl-color-text--blue-grey-400 material-icons" role="presentation">
-              <svg><use xlink:href="#icon-access_alarm" /></svg>
-            </i>
-            <span class="lang" langKey="TimedTask">定时任务</span>
-          </a>
-          <a class="mdl-navigation__link" href="javascript:ShowPage(4);">
-            <i class="mdl-color-text--blue-grey-400 material-icons" role="presentation">
-              <svg><use xlink:href="#icon-info" /></svg>
-            </i>
-            <span class="lang" langKey="SystemStatus">系统状态</span>
-          </a>
-          <a class="mdl-navigation__link" href="javascript:ShowPage(5);">
-            <i class="mdl-color-text--blue-grey-400 material-icons" role="presentation">
-              <svg><use xlink:href="#icon-cloud_download" /></svg>
-            </i>
-            <span class="lang" langKey="OTA">在线升级</span>
-          </a>
-          <a class="mdl-navigation__link" href="javascript:ShowPage(6);">
-            <i class="mdl-color-text--blue-grey-400 material-icons" role="presentation">
-              <svg><use xlink:href="#icon-notes" /></svg>
-            </i>
-            <span class="lang" langKey="SystemLog">系统日志</span>
-          </a>
-          <a class="mdl-navigation__link" href="javascript:ShowPage(7);">
-            <i class="mdl-color-text--blue-grey-400 material-icons" role="presentation">
-              <svg><use xlink:href="#icon-help" /></svg>
-            </i>
-            <span class="lang" langKey="About">关于</span>
-          </a>
-        </nav>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>zTC1 智能排插</title>
+<style>
+:root{
+  --bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;
+  --primary:#2563eb;--primary-soft:rgba(37,99,235,.12);--ok:#10b981;--ok-soft:rgba(16,185,129,.14);
+  --danger:#ef4444;--danger-soft:rgba(239,68,68,.12);--warn:#f59e0b;--radius:14px;
+  --shadow:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1120;--card:#111827;--text:#f8fafc;--muted:#94a3b8;--border:#1f2937;
+    --primary:#3b82f6;--primary-soft:rgba(59,130,246,.18);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);
+    --danger:#f87171;--danger-soft:rgba(248,113,113,.16);--shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1120;--card:#111827;--text:#f8fafc;--muted:#94a3b8;--border:#1f2937;
+  --primary:#3b82f6;--primary-soft:rgba(59,130,246,.18);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);
+  --danger:#f87171;--danger-soft:rgba(248,113,113,.16);--shadow:0 2px 10px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding-bottom:78px}
+.wrap{max-width:780px;margin:0 auto;padding:12px 14px}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--border);backdrop-filter:blur(10px)}
+.hdr{max-width:780px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand h1{margin:0;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badges{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.badge.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.icon-btn{background:transparent;border:1px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.card-hd h2{margin:0;font-size:15px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--bg);border-radius:10px;padding:9px 10px}
+.stat .lbl{font-size:11px;color:var(--muted)}
+.stat .val{font-size:18px;font-weight:700;margin-top:2px}
+.stat .val small{font-size:11px;font-weight:500;color:var(--muted);margin-left:2px}
+.chart-box{height:84px;width:100%;background:var(--bg);border-radius:10px;padding:6px 8px;position:relative}
+.chart-box svg{width:100%;height:100%;display:block}
+.quick-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.quick-btns{display:flex;gap:8px}
+.btn{border:none;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-soft{background:var(--primary-soft);color:var(--primary)}
+.btn-ghost{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.btn-danger{background:var(--danger-soft);color:var(--danger)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+.skt{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:13px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;transition:border-color .2s,box-shadow .2s;box-shadow:var(--shadow)}
+.skt.on{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.skt-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.skt-name{font-size:14px;font-weight:700;word-break:break-all;cursor:pointer;display:flex;align-items:center;gap:4px}
+.skt-name .edit-ic{font-size:12px;color:var(--muted);opacity:.7}
+.skt-idx{font-size:11px;color:var(--muted);margin-top:2px}
+.skt-bot{display:flex;align-items:center;justify-content:space-between}
+.skt-st{font-size:12px;font-weight:600;color:var(--muted)}
+.skt.on .skt-st{color:var(--ok)}
+.sw{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#cbd5e1;border-radius:99px;transition:.2s;cursor:pointer}
+.slider:before{content:"";position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked+.slider{background:var(--ok)}
+.sw input:checked+.slider:before{transform:translateX(20px)}
+.page{display:none}.page.active{display:block}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.input,select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;outline:none}
+.input:focus,select:focus{border-color:var(--primary)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{padding:5px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--bg);border:1px solid var(--border);color:var(--text);cursor:pointer}
+.chip.active,.chip:active{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+.task-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.task-item:last-child{border-bottom:none}
+.task-main{font-size:14px;font-weight:600}
+.task-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:18px 0}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.kv:last-child{border-bottom:none}
+.kv span:first-child{color:var(--muted)}
+.kv span:last-child{font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.prog{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:10px}
+.prog-bar{height:100%;width:0;background:var(--primary);transition:width .25s}
+pre.log{background:var(--bg);border-radius:10px;padding:10px;font-size:11px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:0;color:var(--muted)}
+.pw-wrap{position:relative}.pw-wrap .pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px}
+nav.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--card);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 max(6px,env(safe-area-inset-bottom))}
+nav.tabbar button{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;cursor:pointer;padding:4px 0}
+nav.tabbar button.active{color:var(--primary)}
+nav.tabbar svg{width:21px;height:21px;fill:currentColor}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(16px);background:#0f172a;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:12px}
+.seg button{border:none;background:transparent;color:var(--muted);padding:7px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.seg button.active{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr">
+    <div class="brand">
+      <h1 id="dev_name">zTC1</h1>
+      <span class="badge" id="ver_badge">v2.2.0</span>
+    </div>
+    <div class="badges">
+      <span class="badge" id="wifi_badge"><span class="dot"></span><span id="wifi_mode_txt">Wi-Fi</span></span>
+      <span class="badge" id="mqtt_badge"><span class="dot"></span>MQTT</span>
+      <button class="icon-btn" id="theme_btn" title="切换深色/浅色">◐</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- PAGE 1: CONTROL -->
+  <section id="p1" class="page active">
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><div class="lbl">实时功率</div><div class="val"><span id="p_val">0.0</span><small>W</small></div></div>
+        <div class="stat"><div class="lbl">累计电量</div><div class="val"><span id="w_val">0.00</span><small>kWh</small></div></div>
+        <div class="stat"><div class="lbl">已开启</div><div class="val"><span id="on_cnt">0</span><small>/ 6</small></div></div>
       </div>
-      <main class="mdl-layout__content">
-        <div class="mdl-grid demo-content">
+      <div class="chart-box"><svg id="p_chart" viewBox="0 0 300 72" preserveAspectRatio="none"></svg></div>
+    </div>
 
+    <div class="quick-bar">
+      <strong style="font-size:14px">插座控制</strong>
+      <div class="quick-btns">
+        <button class="btn btn-soft btn-sm" onclick="setAll(1)">全部开启</button>
+        <button class="btn btn-ghost btn-sm" onclick="setAll(0)">全部关闭</button>
+      </div>
+    </div>
+    <div class="grid" id="skt_grid"></div>
+  </section>
 
-          <div class="page page1 demo-cards mdl-cell mdl-cell--4-col mdl-cell--8-col-tablet mdl-grid mdl-grid--no-spacing">
-            <div class="demo-options mdl-card mdl-shadow--2dp mdl-cell mdl-cell--4-col mdl-cell--3-col-tablet mdl-cell--12-col-desktop">
-              <div class="mdl-card__supporting-text">
-
-                <h3>插座控制</h3>
-                <!--
-                <span class="mdl-list__item-secondary-action">
-                  <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="list-switch-0">
-                    <input type="checkbox" id="list-switch-0" class="mdl-switch__input" checked />
-                  </label>
-                </span>
-                -->
-                <ul id="socket_ul" class="demo-list-control mdl-list">
-                  <li class="mdl-list__item">
-                    <span class="mdl-list__item-primary-content">
-                      <span class="lang" langKey="Socket">插座</span>-1
-                    </span>
-                    <span class="mdl-list__item-secondary-action">
-                      <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="list-switch-1">
-                        <input type="checkbox" id="list-switch-1" class="mdl-switch__input" checked />
-                      </label>
-                    </span>
-                  </li>
-                  <li class="mdl-list__item">
-                    <span class="mdl-list__item-primary-content">
-                      <span class="lang" langKey="Socket">插座</span>-2
-                    </span>
-                    <span class="mdl-list__item-secondary-action">
-                      <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="list-switch-2">
-                        <input type="checkbox" id="list-switch-2" class="mdl-switch__input" checked />
-                      </label>
-                    </span>
-                  </li>
-                  <li class="mdl-list__item">
-                    <span class="mdl-list__item-primary-content">
-                      <span class="lang" langKey="Socket">插座</span>-3
-                    </span>
-                    <span class="mdl-list__item-secondary-action">
-                      <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="list-switch-3">
-                        <input type="checkbox" id="list-switch-3" class="mdl-switch__input" checked />
-                      </label>
-                    </span>
-                  </li>
-                  <li class="mdl-list__item">
-                    <span class="mdl-list__item-primary-content">
-                      <span class="lang" langKey="Socket">插座</span>-4
-                    </span>
-                    <span class="mdl-list__item-secondary-action">
-                      <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="list-switch-4">
-                        <input type="checkbox" id="list-switch-4" class="mdl-switch__input" checked />
-                      </label>
-                    </span>
-                  </li>
-                  <li class="mdl-list__item">
-                    <span class="mdl-list__item-primary-content">
-                      <span class="lang" langKey="Socket">插座</span>-5
-                    </span>
-                    <span class="mdl-list__item-secondary-action">
-                      <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="list-switch-5">
-                        <input type="checkbox" id="list-switch-5" class="mdl-switch__input" checked />
-                      </label>
-                    </span>
-                  </li>
-                  <li class="mdl-list__item">
-                    <span class="mdl-list__item-primary-content">
-                      <span class="lang" langKey="Socket">插座</span>-6
-                    </span>
-                    <span class="mdl-list__item-secondary-action">
-                      <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="list-switch-6">
-                        <input type="checkbox" id="list-switch-6" class="mdl-switch__input" checked />
-                      </label>
-                    </span>
-                  </li>
-                </ul>
-
-              </div>
-            </div>
-          </div>
-
-          <div id="ct-chart-par" class="page page1 mdl-card__supporting-text mdl-shadow--2dp mdl-cell mdl-cell--6-col"
-           style="height:315px;overflow-x:scroll;overflow-y:hidden;">
-            <table class="pw">
-              <tr>
-                <td>P: <span id="p" class="success">0</span> W</td>
-                <td>W: <span id="w" class="error">0</span> kW·h</td>
-              </tr>
-            </table>
-            <div id="ct-chart" class="ct-chart ct-perfect-fourth" style="height:280px;margin-top:20px;"></div>
-          </div>
-
-          <div class="page page2 mdl-cell mdl-cell--5-col demo-card-square mdl-card mdl-shadow--2dp" style="overflow: unset;">
-            <div class="mdl-card__title mdl-card--expand">
-              <h2 class="mdl-card__title-text">网络设置</h2>
-            </div>
-            <div class="mdl-card__supporting-text" style="overflow: unset;">
-            <form action="#">
-              <div id="div_wifi_sel" class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label getmdl-select getmdl-select__fix-height">
-                <input id="wifi_sel" type="text" value="" class="mdl-textfield__input" readonly>
-                <input type="hidden" value="" name="wifi_sel">
-                <i class="mdl-icon-toggle__label material-icons"><svg><use xlink:href="#icon-keyboard_arrow_down" /></svg></i>
-                <label for="wifi_sel" class="mdl-textfield__label">SSID</label>
-                <ul id="ssid_sel_list" for="wifi_sel" class="mdl-menu mdl-menu--bottom-left mdl-js-menu">
-                </ul>
-              </div>
-              <div id="div_custom_ssid" class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label" hidden>
-                <input id="custom_ssid" class="mdl-textfield__input" type="text">
-                <label class="mdl-textfield__label" for="custom_ssid">SSID</label>
-              </div>
-              <div class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label">
-                <input id="custom_password" class="mdl-textfield__input" type="password">
-                <label class="mdl-textfield__label" for="custom_password">密码</label>
-              </div>
-              <div>
-                <label class="mdl-radio mdl-js-radio mdl-js-ripple-effect" for="custom_ap">
-                  <input type="radio" id="custom_ap" class="mdl-radio__button" name="options" value="1">
-                  <span class="mdl-radio__label">开热点</span>
-                </label>
-                <label class="station-radio mdl-radio mdl-js-radio mdl-js-ripple-effect" for="custom_station">
-                  <input type="radio" id="custom_station" class="mdl-radio__button" name="options" value="2" checked>
-                  <span class="mdl-radio__label">连Wifi</span>
-                </label>
-              </div>
-            </form>
-            </div>
-            <div class="mdl-card__actions mdl-card--border">
-              <a id="wifi_submit" class="mdl-button mdl-button--colored mdl-js-button mdl-js-ripple-effect">
-                提交
-              </a>
-            </div>
-          </div>
-
-          <div class="page page2 mdl-cell mdl-cell--5-col demo-card-square mdl-card mdl-shadow--2dp" style="z-index: unset;">
-            <div class="mdl-card__title mdl-card--expand">
-              <h2 class="mdl-card__title-text">MQTT 设置</h2>
-            </div>
-            <div class="mdl-card__supporting-text">
-            <form action="#">
-              <div class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label">
-                <input class="mdl-textfield__input" type="text" id="mqtt_addr">
-                <label class="mdl-textfield__label" for="mqtt_addr">地址</label>
-              </div>
-              <div class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label">
-                <input class="mdl-textfield__input" type="text" id="mqtt_port">
-                <label class="mdl-textfield__label" for="mqtt_port">端口</label>
-              </div>
-              <div class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label">
-                <input class="mdl-textfield__input" type="text" id="mqtt_usr">
-                <label class="mdl-textfield__label" for="mqtt_usr">用户名</label>
-              </div>
-              <div class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label">
-                <input class="mdl-textfield__input" type="text" id="mqtt_pwd">
-                <label class="mdl-textfield__label" for="mqtt_pwd">密码</label>
-              </div>
-            </form>
-            </div>
-            <div class="mdl-card__actions mdl-card--border">
-              <a id="mqtt_submit" class="mdl-button mdl-button--colored mdl-js-button mdl-js-ripple-effect">
-                提交
-              </a>
-            </div>
-          </div>
-
-          <div class="page page3 mdl-cell mdl-cell--5-col demo-card-event mdl-card mdl-shadow--2dp">
-            <table id="timed_task_tb" class="mdl-data-table mdl-js-data-table">
-              <tr>
-                <th>时间</th>
-                <th>插座</th>
-                <th>开关</th>
-                <th>循环</th>
-                <th>操作</th>
-              </tr>
-              <tr>
-                <td>02-15 07:11</td>
-                <td>1</td>
-                <td>0</td>
-                <td>0</td>
-                <td><a>删除</a></td>
-              </tr>
-              <tr>
-                <td>2020-02-15<br>07:11:08</td>
-                <td>1</td>
-                <td>0</td>
-                <td>6</td>
-                <td><a>删除</a></td>
-              </tr>
-            </table>
-          </div>
-
-          <div class="page page3 over-unset mdl-cell mdl-cell--5-col demo-card-square mdl-card mdl-shadow--2dp" style="z-index: unset;">
-            <div class="mdl-card__title mdl-card--expand">
-              <h2 class="mdl-card__title-text">添加任务</h2>
-            </div>
-            <div class="over-unset mdl-card__supporting-text">
-              <form action="#">
-                <div class="mdl-textfield mdl-js-textfield getmdl-select">
-                  <input type="text" id="task_weekday" value="" class="mdl-textfield__input" readonly>
-                  <input type="hidden" value="0" name="task_weekday">
-                  <i class="mdl-icon-toggle__label material-icons"><svg><use xlink:href="#icon-keyboard_arrow_down" /></svg></i>
-                  <label for="task_weekday" class="mdl-textfield__label">是否循环</label>
-                  <ul for="task_weekday" class="mdl-menu mdl-menu--bottom-left mdl-js-menu">
-                      <li class="mdl-menu__item" data-val="0" data-selected='true'>无循环</li>
-                      <li class="mdl-menu__item" data-val="8">每天</li>
-                      <li class="mdl-menu__item" data-val="1">星期一</li>
-                      <li class="mdl-menu__item" data-val="2">星期二</li>
-                      <li class="mdl-menu__item" data-val="3">星期三</li>
-                      <li class="mdl-menu__item" data-val="4">星期四</li>
-                      <li class="mdl-menu__item" data-val="5">星期五</li>
-                      <li class="mdl-menu__item" data-val="6">星期六</li>
-                      <li class="mdl-menu__item" data-val="7">星期日</li>
-                  </ul>
-                </div>
-                <div class="mdl-textfield mdl-js-textfield getmdl-select">
-                  <input type="text" value="" class="mdl-textfield__input" readonly>
-                  <input type="hidden" value="" id="task_skt_idx" name="task_skt_idx">
-                  <i class="mdl-icon-toggle__label material-icons"><svg><use xlink:href="#icon-keyboard_arrow_down" /></svg></i>
-                  <label for="task_skt_idx" class="mdl-textfield__label">插座</label>
-                  <ul for="task_skt_idx" class="mdl-menu mdl-menu--bottom-left mdl-js-menu">
-                      <li class="mdl-menu__item" data-val="1" data-selected='true'>插座-1</li>
-                      <li class="mdl-menu__item" data-val="2">插座-2</li>
-                      <li class="mdl-menu__item" data-val="3">插座-3</li>
-                      <li class="mdl-menu__item" data-val="4">插座-4</li>
-                      <li class="mdl-menu__item" data-val="5">插座-5</li>
-                      <li class="mdl-menu__item" data-val="6">插座-6</li>
-                  </ul>
-                </div>
-                <div class="mdl-textfield mdl-js-textfield">
-                  <input class="mdl-textfield__input" type="date" id="task_date">
-                  <label class="mdl-textfield__label" for="sample1"></label>
-                </div>
-                <div class="mdl-textfield mdl-js-textfield">
-                  <input class="mdl-textfield__input" type="time" step="1" id="task_time">
-                  <label class="mdl-textfield__label" for="sample1"></label>
-                </div>
-                <div class="mdl-textfield mdl-js-textfield">
-                  <span>开关: </span>
-                  <span class="on-off mdl-list__item-secondary-action">
-                    <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="task_on">
-                      <input type="checkbox" id="task_on" class="mdl-switch__input" checked />
-                    </label>
-                  </span>
-              </div>
-              </form>
-            </div>
-            <div class="mdl-card__actions mdl-card--border">
-              <a href="javascript:AddTimedTask();" class="mdl-button mdl-button--colored mdl-js-button mdl-js-ripple-effect">
-                提交
-              </a>
-            </div>
-          </div>
-
-
-          <div class="page page4 mdl-cell mdl-cell--12-col demo-card-event mdl-card mdl-shadow--2dp">
-            <table class="mdl-data-table mdl-js-data-table">
-              <tr>
-                <th>版本</th>
-                <th id="info_version">v1.0.33</th>
-              </tr>
-              <tr>
-                <td>IP</td>
-                <td id="info_ip">192.168.33.222</td>
-              </tr>
-              <tr>
-                <td>子网掩码</td>
-                <td id="info_mask">255.255.255.0</td>
-              </tr>
-              <tr>
-                <td>网关</td>
-                <td id="info_gateway">192.168.33.1</td>
-              </tr>
-              <tr>
-                <td>启动时间</td>
-                <td id="uptime">10:13:43</td>
-              </tr>
-            </table>
-            <div class="mdl-card__actions mdl-card--border">
-              <div class="mdl-layout-spacer"></div>
-              <i class="material-icons"><svg><use xlink:href="#icon-event" /></svg></i>
-              <!-- <span>2020-02-22</span> -->
-              <a class="mdl-button" id="st-date">2020-02-22</a>
-            </div>
-          </div>
-
-          <div class="page page5 mdl-cell mdl-cell--12-col demo-card-square mdl-card mdl-shadow--2dp">
-            <div class="mdl-card__title mdl-card--expand">
-              <h2 class="mdl-card__title-text">在线升级</h2>
-            </div>
-            <div class="mdl-card__supporting-text">
-            <form action="#">
-              <div class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label">
-                <input class="mdl-textfield__input" type="text" id="ota_url" value="http://yuntong.icu/ztc1/tc1-v2.1.5-ota.bin">
-                <label class="mdl-textfield__label" for="ota_url">OTA 地址</label>
-              </div>
-            </form>
-            </div>
-            <div class="mdl-card__actions mdl-card--border">
-              <a href="javascript:OtaStart();" class="mdl-button mdl-button--colored mdl-js-button mdl-js-ripple-effect">
-                提交
-              </a>
-            </div>
-            <div id="ota_status" class="mdl-progress mdl-js-progress"></div>
-          </div>
-
-          <div class="page page6 mdl-cell mdl-cell--12-col demo-card-square mdl-card mdl-shadow--2dp">
-            <div class="mdl-card__title mdl-card--expand">
-              <h2 class="mdl-card__title-text">系统日志</h2>
-            </div>
-            <div class="sys-log mdl-card__supporting-text">
-              <pre id="sys_log"></pre>
-            </div>
-            <div class="mdl-card__actions mdl-card--border">
-              <a href="javascript:GetSysLog();" class="mdl-button mdl-button--colored mdl-js-button mdl-js-ripple-effect">
-                刷新
-              </a>
-            </div>
-          </div>
-
-          <div class="page page7 mdl-cell mdl-cell--12-col demo-card-square mdl-card mdl-shadow--2dp">
-            <div class="mdl-card__title mdl-card--expand">
-              <h2 class="mdl-card__title-text">关于</h2>
-            </div>
-            <div class="sys-log mdl-card__supporting-text">
-              <p>
-                <a href="https://github.com/zogodo/zTC1" target="_blank">github/zogodo/zTC1</a>
-              </p>
-              <p><a href="https://github.com/a2633063/zTC1" target="_blank">github/a2633063/zTC1</a>
-                <br>受该项目启发而写, 但基本未保留原项目代码.</p>
-              <p>
-                <a href="https://github.com/MXCHIP/mico-os" target="_blank">mico-os</a>
-              </p>
-              <p>
-                <a href="https://getmdl.io/index.html" target="_blank">Material Design Lite</a>
-              </p>
-              <p>
-                <a href="https://jquery.com/" target="_blank">jQuery</a>
-              </p>
-              <p>
-                <a href="https://gionkunz.github.io/chartist-js/index.html" target="_blank">Chartist</a>
-              </p>
-              <p>
-                <a href="https://creativeit.github.io/getmdl-select/" target="_blank">getmdl-select</a>
-              </p>
-              <p>
-                <a href="https://material.io/resources/icons/" target="_blank">Material Icons</a>
-              </p>
-              <p>
-                <a href="https://fonts.google.com/specimen/Roboto" target="_blank">Roboto</a>
-              </p>
-            </div>
-          </div>
-
+  <!-- PAGE 2: TIMERS -->
+  <section id="p2" class="page">
+    <div class="card">
+      <div class="card-hd"><h2>快捷倒计时</h2></div>
+      <div class="row2">
+        <div class="field"><label>选择插座</label><select id="cd_skt"></select></div>
+        <div class="field"><label>执行动作</label>
+          <select id="cd_act"><option value="0">自动关闭</option><option value="1">自动开启</option></select>
         </div>
-      </main>
+      </div>
+      <div class="chips" id="cd_chips">
+        <span class="chip" onclick="addCountdown(15)">15 分钟后</span>
+        <span class="chip" onclick="addCountdown(30)">30 分钟后</span>
+        <span class="chip" onclick="addCountdown(60)">1 小时后</span>
+        <span class="chip" onclick="addCountdown(120)">2 小时后</span>
+        <span class="chip" onclick="addCountdown(240)">4 小时后</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input class="input" type="number" id="cd_custom" min="1" max="1440" placeholder="自定义分钟数 (如 45)">
+        <button class="btn btn-primary" style="flex-shrink:0" onclick="addCountdownCustom()">设定</button>
+      </div>
     </div>
 
-    <!-- <button id="demo-show-toast" class="mdl-button mdl-js-button mdl-button--raised" type="button">Show Toast</button> -->
-    <div id="demo-toast-example" class="mdl-js-snackbar mdl-snackbar">
-      <div class="mdl-snackbar__text"></div>
-      <button class="mdl-snackbar__action" type="button"></button>
+    <div class="card">
+      <div class="card-hd"><h2>定时任务</h2></div>
+      <div class="row2">
+        <div class="field"><label>选择插座</label><select id="tk_skt"></select></div>
+        <div class="field"><label>执行动作</label>
+          <select id="tk_on"><option value="1">开启</option><option value="0">关闭</option></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>重复周期</label>
+          <select id="tk_week" onchange="toggleDateField()">
+            <option value="0">仅一次</option><option value="8">每天</option>
+            <option value="1">每周一</option><option value="2">每周二</option><option value="3">每周三</option>
+            <option value="4">每周四</option><option value="5">每周五</option><option value="6">每周六</option><option value="7">每周日</option>
+          </select>
+        </div>
+        <div class="field"><label>时间</label><input class="input" type="time" id="tk_time" step="60"></div>
+      </div>
+      <div class="field" id="tk_date_wrap"><label>日期</label><input class="input" type="date" id="tk_date"></div>
+      <button class="btn btn-primary" style="width:100%" onclick="addScheduledTask()">添加定时任务</button>
     </div>
 
-<svg>
-  <defs>
-    <g id="icon-access_alarm">
-      <path d="M0 0h24v24H0z" fill="none"/>
-      <path d="M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
-    </g>
-    <g id="icon-add">
-      <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
-      <path d="M0 0h24v24H0z" fill="none"/>
-    </g>
-    <g id="icon-arrow_drop_down">
-      <path d="M7 10l5 5 5-5z"/>
-      <path d="M0 0h24v24H0z" fill="none"/>
-    </g>
-    <g id="icon-cloud_download">
-      <path d="M0 0h24v24H0z" fill="none"/>
-      <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
-    </g>
-    <g id="icon-event">
-      <path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/>
-      <path d="M0 0h24v24H0z" fill="none"/>
-    </g>
-    <g id="icon-help">
-      <path d="M0 0h24v24H0z" fill="none"/><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/>
-    </g>
-    <g id="icon-home">
-      <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-      <path d="M0 0h24v24H0z" fill="none"/>
-    </g>
-    <g id="icon-info">
-      <path d="M0 0h24v24H0z" fill="none"/>
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
-    </g>
-    <g id="icon-keyboard_arrow_down">
-      <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
-      <path d="M0 0h24v24H0V0z" fill="none"/>
-    </g>
-    <g id="icon-menu">
-      <path d="M0 0h24v24H0z" fill="none"/>
-      <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
-    </g>
-    <g id="icon-more_vert">
-      <path d="M0 0h24v24H0z" fill="none"/>
-      <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
-    </g>
-    <g id="icon-notes">
-      <path d="M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z"/>
-      <path d="M0 0h24v24H0V0z" fill="none"/>
-    </g>
-    <g id="icon-search">
-      <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-      <path d="M0 0h24v24H0z" fill="none"/>
-    </g>
-    <g id="icon-settings">
-      <path d="M0,0h24v24H0V0z" fill="none"/>
-      <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
-    </g>
-    <g id="img-user">
-      <g id="#45d0e3ff">
-      <path fill="#45d0e3" opacity="1.00" d=" M 53.37 0.00 L 58.72 0.00 C 75.08 0.90 90.91 9.14 100.69 22.33 C 107.50 31.24 111.31 42.21 112.00 53.37 L 112.00 58.70 C 111.04 78.61 98.79 97.47 80.82 106.17 C 79.54 103.27 78.19 100.38 77.13 97.38 C 75.96 93.10 74.50 88.08 76.95 83.97 C 78.90 80.30 84.37 81.15 86.26 77.47 C 87.78 74.72 88.75 71.72 89.88 68.80 C 86.87 67.57 83.95 65.94 82.84 62.67 C 85.41 62.55 87.97 62.56 90.54 62.54 C 90.73 60.46 90.80 58.37 90.97 56.28 C 92.50 56.26 94.04 56.25 95.57 56.24 C 94.14 51.38 93.20 46.39 92.61 41.36 C 91.85 37.14 91.80 32.46 89.06 28.93 C 85.66 24.42 80.36 21.79 75.00 20.42 C 66.49 18.22 57.44 19.54 49.32 22.59 C 48.22 21.70 47.13 20.79 46.00 19.93 C 45.67 19.83 45.02 19.63 44.70 19.53 C 38.54 17.36 31.82 18.95 26.65 22.71 C 21.75 25.72 19.50 31.39 18.56 36.82 C 16.07 51.25 18.52 66.10 15.49 80.46 C 14.80 83.83 13.17 86.89 11.40 89.80 C 4.55 80.87 0.71 69.87 0.00 58.67 L 0.00 53.27 C 0.72 42.15 4.52 31.22 11.31 22.34 C 21.10 9.12 36.98 0.86 53.37 0.00 Z" />
-      <path fill="#45d0e3" opacity="1.00" d=" M 46.81 58.85 C 48.67 60.66 50.63 62.36 52.52 64.14 C 53.51 65.97 54.72 67.81 54.84 69.95 C 55.32 75.99 54.64 82.26 51.85 87.72 C 47.89 95.43 41.52 101.46 36.56 108.49 C 29.02 105.67 22.14 101.21 16.39 95.59 C 21.92 95.26 27.23 93.08 31.33 89.33 C 40.12 81.50 43.93 69.90 46.81 58.85 Z" />
-      </g>
-      <g id="#3e3e3eff">
-      <path fill="#3e3e3e" opacity="1.00" d=" M 26.65 22.71 C 31.82 18.95 38.54 17.36 44.70 19.53 C 41.86 22.16 39.20 24.96 36.55 27.77 C 37.72 29.05 38.91 30.31 40.10 31.58 C 42.67 28.12 45.54 24.77 49.32 22.59 C 57.44 19.54 66.49 18.22 75.00 20.42 C 80.36 21.79 85.66 24.42 89.06 28.93 C 91.80 32.46 91.85 37.14 92.61 41.36 C 82.53 41.64 72.25 40.50 62.86 36.65 C 62.81 40.15 63.08 43.92 61.22 47.05 C 60.19 49.27 58.12 50.64 56.32 52.18 C 54.94 50.22 54.14 47.28 51.44 46.79 C 48.33 45.98 45.15 49.54 46.48 52.54 C 48.16 56.57 50.50 60.28 52.52 64.14 C 50.63 62.36 48.67 60.66 46.81 58.85 C 43.93 69.90 40.12 81.50 31.33 89.33 C 27.23 93.08 21.92 95.26 16.39 95.59 C 14.64 93.73 12.95 91.82 11.40 89.80 C 13.17 86.89 14.80 83.83 15.49 80.46 C 18.52 66.10 16.07 51.25 18.56 36.82 C 19.50 31.39 21.75 25.72 26.65 22.71 Z" />
-      <path fill="#3e3e3e" opacity="1.00" d=" M 83.41 50.49 C 84.92 48.75 86.28 50.47 85.90 52.21 C 84.56 52.87 82.99 52.19 83.41 50.49 Z" />
-      </g>
-      <g id="#049d56ff">
-      <path fill="#049d56" opacity="1.00" d=" M 44.70 19.53 C 45.02 19.63 45.67 19.83 46.00 19.93 C 47.13 20.79 48.22 21.70 49.32 22.59 C 45.54 24.77 42.67 28.12 40.10 31.58 C 38.91 30.31 37.72 29.05 36.55 27.77 C 39.20 24.96 41.86 22.16 44.70 19.53 Z" />
-      </g>
-      <g id="#ffe1afff">
-      <path fill="#ffe1af" opacity="1.00" d=" M 62.86 36.65 C 72.25 40.50 82.53 41.64 92.61 41.36 C 93.20 46.39 94.14 51.38 95.57 56.24 C 94.04 56.25 92.50 56.26 90.97 56.28 C 90.80 58.37 90.73 60.46 90.54 62.54 C 87.97 62.56 85.41 62.55 82.84 62.67 C 83.95 65.94 86.87 67.57 89.88 68.80 C 88.75 71.72 87.78 74.72 86.26 77.47 C 84.37 81.15 78.90 80.30 76.95 83.97 C 74.50 88.08 75.96 93.10 77.13 97.38 C 67.78 97.97 58.22 94.74 51.85 87.72 C 54.64 82.26 55.32 75.99 54.84 69.95 C 54.72 67.81 53.51 65.97 52.52 64.14 C 50.50 60.28 48.16 56.57 46.48 52.54 C 45.15 49.54 48.33 45.98 51.44 46.79 C 54.14 47.28 54.94 50.22 56.32 52.18 C 58.12 50.64 60.19 49.27 61.22 47.05 C 63.08 43.92 62.81 40.15 62.86 36.65 M 83.41 50.49 C 82.99 52.19 84.56 52.87 85.90 52.21 C 86.28 50.47 84.92 48.75 83.41 50.49 Z" />
-      </g>
-      <g id="#fe5606ff">
-      <path fill="#fe5606" opacity="1.00" d=" M 36.56 108.49 C 41.52 101.46 47.89 95.43 51.85 87.72 C 58.22 94.74 67.78 97.97 77.13 97.38 C 78.19 100.38 79.54 103.27 80.82 106.17 C 73.65 109.79 65.69 111.59 57.70 112.00 L 54.26 112.00 C 48.24 111.64 42.22 110.63 36.56 108.49 Z" />
-      </g>
-    </g>
-  </defs>
-</svg>
+    <div class="card">
+      <div class="card-hd"><h2>当前任务列表</h2><button class="btn btn-ghost btn-sm" onclick="loadTasks()">刷新</button></div>
+      <div id="task_list"><div class="empty">暂无定时任务</div></div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: SETTINGS -->
+  <section id="p3" class="page">
+    <div class="card">
+      <div class="card-hd">
+        <h2>Wi-Fi 设置</h2>
+        <button class="btn btn-soft btn-sm" id="scan_btn" onclick="scanWifi()">扫描 Wi-Fi</button>
+      </div>
+      <div class="seg">
+        <button id="m_sta" class="active" onclick="setNetMode(1)">连接路由器 (STA)</button>
+        <button id="m_ap" onclick="setNetMode(0)">热点模式 (AP)</button>
+      </div>
+      <div id="scan_chips" class="chips" style="margin-bottom:10px"></div>
+      <div class="field"><label>Wi-Fi 名称 (SSID)</label><input class="input" id="w_ssid" placeholder="输入或点上方扫描结果"></div>
+      <div class="field"><label>Wi-Fi 密码</label>
+        <div class="pw-wrap"><input class="input" id="w_pwd" type="password" placeholder="无密码可留空"><button class="pw-eye" type="button" onclick="togglePw('w_pwd')">显示</button></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="saveWifi()">保存并连接</button>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <h2>MQTT / Home Assistant</h2>
+        <span class="badge" id="mqtt_st_txt">未连接</span>
+      </div>
+      <div class="row2">
+        <div class="field"><label>服务器地址</label><input class="input" id="mq_addr" placeholder="如 192.168.1.100"></div>
+        <div class="field"><label>端口</label><input class="input" id="mq_port" type="number" placeholder="1883"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>用户名 (可选)</label><input class="input" id="mq_usr" placeholder="留空则匿名"></div>
+        <div class="field"><label>密码 (可选)</label>
+          <div class="pw-wrap"><input class="input" id="mq_pwd" type="password" placeholder="留空则无密码"><button class="pw-eye" type="button" onclick="togglePw('mq_pwd')">显示</button></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="saveMqtt()">保存 MQTT 配置</button>
+    </div>
+  </section>
+
+  <!-- PAGE 4: SYSTEM -->
+  <section id="p4" class="page">
+    <div class="card">
+      <div class="card-hd"><h2>设备信息</h2></div>
+      <div class="kv"><span>固件版本</span><span id="i_ver">-</span></div>
+      <div class="kv"><span>MAC 地址</span><span id="i_mac">-</span></div>
+      <div class="kv"><span>IP 地址</span><span id="i_ip">-</span></div>
+      <div class="kv"><span>子网掩码</span><span id="i_mask">-</span></div>
+      <div class="kv"><span>默认网关</span><span id="i_gw">-</span></div>
+      <div class="kv"><span>运行时长</span><span id="i_up">-</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><h2>在线升级 (OTA)</h2><span class="badge" id="ota_pct">就绪</span></div>
+      <div class="field"><label>固件 URL (.ota.bin)</label><input class="input" id="ota_url" placeholder="http://192.168.1.10/TC1@MK3031@moc.ota.bin"></div>
+      <button class="btn btn-primary" style="width:100%" onclick="startOta()">开始升级</button>
+      <div class="prog"><div class="prog-bar" id="ota_bar"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><h2>设备维护</h2></div>
+      <div class="row2">
+        <button class="btn btn-ghost" onclick="rebootDev()">重启设备</button>
+        <button class="btn btn-danger" onclick="resetDev()">恢复出厂设置</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><h2>系统日志</h2><button class="btn btn-ghost btn-sm" onclick="loadLog()">刷新日志</button></div>
+      <pre class="log" id="sys_log">点击刷新加载运行日志...</pre>
+    </div>
+  </section>
+</div>
+
+<nav class="tabbar">
+  <button class="active" onclick="goTab(1,this)"><svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.05.88-3.9 2.29-5.19L5.87 5.39A8.93 8.93 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/></svg>控制</button>
+  <button onclick="goTab(2,this)"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 11h-5v-2h3V6h2z"/></svg>定时</button>
+  <button onclick="goTab(3,this)"><svg viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.24 4.24 0 0 0-6 0zm-4-4l2 2a7.07 7.07 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>设置</button>
+  <button onclick="goTab(4,this)"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54a7.1 7.1 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.13-.55 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></svg>系统</button>
+</nav>
+<div class="toast" id="toast"></div>
 
 <script>
-var icon_menu = "<svg><path d='M0 0h24v24H0z' fill='none'/><path d='M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z'/></svg>";
-</script>
-<script type="text/javascript" src="assets/js_pack.js"></script>
-<script>
-//语言
-var LangConfig = {
-  //菜单
-  Home: {en: "Home", cn: "主页"},
-  Config: {en: "Config", cn: "设置"},
-  TimedTask: {en: "Timed Task", cn: "定时任务"},
-  SystemStatus: {en: "System Status", cn: "系统状态"},
-  OTA: {en: "OTA", cn: "在线升级"},
-  SystemLog: {en: "System Log", cn: "系统日志"},
-  About: {en: "About", cn: "关于"},
-  //主页
-  Socket: {en: "Socket", cn: "插座"},
+const $=id=>document.getElementById(id);
+let S={sockets:[1,1,1,1,1,1],names:['插座-1','插座-2','插座-3','插座-4','插座-5','插座-6'],mode:1,staSsid:'',staPwd:'',apSsid:'',apPwd:'',netMode:1,pwIdx:0,powers:[],nowOffset:0,busy:false};
+const WDAYS=['仅一次','每周一','每周二','每周三','每周四','每周五','每周六','每周日','每天'];
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),2400);}
+function parseJson(txt){try{return JSON.parse(txt);}catch(e){try{return JSON.parse(txt.replace(/'/g,'"'));}catch(e2){return null;}}}
+async function api(url,method='GET',body=null){
+  const opt={method};if(body!==null)opt.body=body;
+  const r=await fetch(url,opt);return await r.text();
 }
-function ChangeLanguage(lang) {
-  if (lang == "jp") {
-    ShowToast("申し訳ありませんが、日本語はありません。");
-    return;
+
+function goTab(n,btn){
+  document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i+1===n));
+  document.querySelectorAll('nav.tabbar button').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  if(n===2)loadTasks();
+  if(n===4)loadLog();
+}
+
+function renderSockets(){
+  let onCnt=0;
+  $('skt_grid').innerHTML=S.sockets.map((v,i)=>{
+    if(v)onCnt++;
+    const name=S.names[i]||('插座-'+(i+1));
+    return `<div class="skt ${v?'on':''}">
+      <div class="skt-top">
+        <div>
+          <div class="skt-name" onclick="renameSkt(${i})">${esc(name)}<span class="edit-ic">✎</span></div>
+          <div class="skt-idx">插口 ${i+1}</div>
+        </div>
+      </div>
+      <div class="skt-bot">
+        <span class="skt-st">${v?'已开启':'已关闭'}</span>
+        <label class="sw"><input type="checkbox" ${v?'checked':''} onchange="toggleSkt(${i},this.checked)"><span class="slider"></span></label>
+      </div>
+    </div>`;
+  }).join('');
+  $('on_cnt').textContent=onCnt;
+  const opts=S.names.map((n,i)=>`<option value="${i+1}">${esc(n||('插座-'+(i+1)))}</option>`).join('');
+  const c1=$('cd_skt').value||'1',c2=$('tk_skt').value||'1';
+  $('cd_skt').innerHTML=opts;$('cd_skt').value=c1;
+  $('tk_skt').innerHTML=opts;$('tk_skt').value=c2;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+async function pushSockets(){
+  S.busy=true;
+  try{
+    await api('/socket','POST',S.sockets.join(','));
+  }catch(e){toast('控制失败，请检查网络');}
+  S.busy=false;
+}
+function toggleSkt(i,on){S.sockets[i]=on?1:0;renderSockets();pushSockets();}
+function setAll(on){S.sockets=S.sockets.map(()=>on);renderSockets();pushSockets();toast(on?'已全部开启':'已全部关闭');}
+
+async function renameSkt(i){
+  const cur=S.names[i]||('插座-'+(i+1));
+  const nv=prompt('请输入插口 '+(i+1)+' 的名称 (最多10个汉字):',cur);
+  if(nv===null)return;
+  const clean=nv.trim().slice(0,24);
+  if(!clean)return;
+  try{
+    const res=await api('/socket/name','POST',i+' '+clean);
+    if(res==='OK'){S.names[i]=clean;renderSockets();toast('名称已保存');}
+    else toast('保存失败');
+  }catch(e){toast('请求失败');}
+}
+
+function drawChart(){
+  const svg=$('p_chart'),arr=S.powers.slice(-60);
+  if(arr.length<2){svg.innerHTML='<text x="150" y="40" text-anchor="middle" fill="var(--muted)" font-size="11">等待功率数据...</text>';return;}
+  const max=Math.max(10,...arr),w=300,h=68;
+  const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-(v/max)*(h-8)-4).toFixed(1)}`).join(' ');
+  svg.innerHTML=`<polyline fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" points="${pts}"/>`;
+}
+
+function updateBadges(mqttOk,mode){
+  const mb=$('mqtt_badge'),ms=$('mqtt_st_txt');
+  mb.classList.toggle('ok',!!mqttOk);
+  ms.textContent=mqttOk?'已连接':'未连接';ms.classList.toggle('ok',!!mqttOk);
+  if(mode!==undefined){
+    $('wifi_mode_txt').textContent=mode===1?'STA':'AP';
+    $('wifi_badge').classList.toggle('ok',mode===1);
   }
-  $(".lang").each(function() {
-    var key = $(this).attr("langKey");
-    var val = LangConfig[key][lang];
-    $(this).html(val);
-  });
 }
-//弹框-start
-var snackbarContainer = document.querySelector('#demo-toast-example');
-function ShowToast(mess) {
-  var data = {message: mess};
-  snackbarContainer.MaterialSnackbar.showSnackbar(data);
-}
-//弹框-end
-$(document).ready(function() {
-  componentHandler.upgradeAllRegistered();
-  //Material加载完成
-});
 
-//Ajax-start
-function AjaxErr(re) {
-  ShowToast("Ajax err: " + re.status);
+async function loadStatus(){
+  try{
+    const d=parseJson(await api('/status'));
+    if(!d)return;
+    if(d.sockets)S.sockets=d.sockets.split(',').map(x=>parseInt(x)||0);
+    if(Array.isArray(d.socket_names))S.names=d.socket_names;
+    S.mode=d.mode;S.staSsid=d.station_ssid||'';S.staPwd=d.station_pwd||'';S.apSsid=d.ap_ssid||'';S.apPwd=d.ap_pwd||'';
+    if(d.now&&d.now>1600000000)S.nowOffset=d.now-Math.floor(Date.now()/1000);
+    $('dev_name').textContent=d.device_name||'zTC1';
+    $('ver_badge').textContent=d.version||'v2.2.0';
+    $('i_ver').textContent=d.version||'-';
+    $('i_mac').textContent=d.mac||'-';
+    $('i_ip').textContent=d.ip||'-';
+    $('i_mask').textContent=d.mask||'-';
+    $('i_gw').textContent=d.gateway||'-';
+    $('mq_addr').value=d.mqtt_addr||'';
+    $('mq_port').value=d.mqtt_port||'';
+    $('mq_usr').value=d.mqtt_usr||'';
+    $('mq_pwd').value=d.mqtt_pwd||'';
+    setNetMode(d.mode===0?0:1);
+    updateBadges(d.mqtt_connected,d.mode);
+    renderSockets();
+  }catch(e){}
 }
-function Ajax(url, onsuccess, type, data) {
-  $.ajax({
-    url: url,
-    type: type,
-    data: data,
-    success: function(re) {
-      onsuccess(re.replace(/'/g, '"'));
-    },
-    error: AjaxErr
-  });
-}
-function HttpGet(url, onsuccess) {
-  Ajax(url, onsuccess, "GET", null);
-}
-function HttpPost(url, onsuccess, data) {
-  Ajax(url, onsuccess, "POST", data);
-}
-function HttpDel(url, onsuccess, data) {
-  Ajax(url, onsuccess, "DELETE", data);
-}
-//Ajax-end
 
-//DateTool-start
-// (new Date()).Format("yyyy-MM-dd hh:mm:ss.S") ==> 2006-07-02 08:09:04.423
-// (new Date()).Format("yyyy-M-d h:m:s.S")      ==> 2006-7-2 8:9:4.18
-Date.prototype.Format = function(fmt) {
-  var o = {
-    "M+" : this.getMonth()+1,                 //月份
-    "d+" : this.getDate(),                    //日
-    "h+" : this.getHours(),                   //小时
-    "m+" : this.getMinutes(),                 //分
-    "s+" : this.getSeconds(),                 //秒
-    "q+" : Math.floor((this.getMonth()+3)/3), //季度
-    "S"  : this.getMilliseconds()             //毫秒
-  };
-  if(/(y+)/.test(fmt))
-    fmt=fmt.replace(RegExp.$1, (this.getFullYear()+"").substr(4 - RegExp.$1.length));
-  for(var k in o)
-    if(new RegExp("("+ k +")").test(fmt))
-  fmt = fmt.replace(RegExp.$1, (RegExp.$1.length==1) ? (o[k]) : (("00"+ o[k]).substr((""+ o[k]).length)));
-  return fmt;
-}
-//DateTool-end
-
-var info_station_name;
-var info_wifi_password;
-var mqtt_addr;
-var mqtt_port;
-var mqtt_usr;
-var mqtt_pwd;
-
-HttpGet("/status", function (re) {
-  var status = JSON.parse(re);
-  var status_arr = status.sockets.split(",");
-  for (var i = 0; i < status_arr.length; i++) {
-      //checkboxs[i].checked = status_arr[i] == "1";
-      if (status_arr[i] == "1") {
-        switch_lables[i].MaterialSwitch.on();
-      } else {
-        switch_lables[i].MaterialSwitch.off();
-      }
+async function pollPower(){
+  if(S.busy)return;
+  try{
+    const d=parseJson(await api('/power','POST',String(S.pwIdx)));
+    if(!d)return;
+    if(d.sockets){
+      const ns=d.sockets.split(',').map(x=>parseInt(x)||0);
+      if(ns.join(',')!==S.sockets.join(',')){S.sockets=ns;renderSockets();}
     }
-
-  if(status.mode == 1) {
-    $("#custom_station").click();
-    info_station_name = status.station_ssid;
-    info_wifi_password = status.station_pwd;
-  } else {
-    $("#custom_ap").click();
-    $("#custom_ssid")[0].parentElement.MaterialTextfield.change(status.ap_ssid);
-    info_wifi_password = status.ap_pwd;
-  }
-
-  mqtt_addr = status.mqtt_addr;
-  mqtt_port = status.mqtt_port;
-  mqtt_usr = status.mqtt_usr;
-  mqtt_pwd = status.mqtt_pwd;
-  $("#info_version").html(status.version);
-  $("#info_ip").html(status.ip);
-  $("#info_mask").html(status.mask);
-  $("#info_gateway").html(status.gateway);
-  $("#uptime").html(status.up_time);
-});
-$("#st-date").html((new Date()).Format("yyyy-MM-dd"));
-
-//Menu-start
-var chart_par = document.getElementById("ct-chart-par");
-chart_par.scrollTo(chart_par.scrollWidth, 0);
-
-var ssid_slt = document.getElementById("ssid_sel_list");
-
-var rescan_timer;
-
-function ShowPage(id) {
-  $(".page").hide();
-  $(".page"+id).show();
-  $(".is-small-screen >> .mdl-layout__drawer-button").click()
-
-  chart_par.scrollTo(chart_par.scrollWidth, 0);
-
-  $(".mdl-navigation__link").removeClass("mdl-nav-active");
-  $(".mdl-navigation__link:eq("+(id-1)+")").addClass("mdl-nav-active");
-
-  if(id == 2) {
-    Rescan();
-    $("#custom_password")[0].parentElement.MaterialTextfield.change(info_wifi_password);
-    $("#mqtt_addr")[0].parentElement.MaterialTextfield.change(mqtt_addr);
-    $("#mqtt_port")[0].parentElement.MaterialTextfield.change(mqtt_port);
-    $("#mqtt_usr")[0].parentElement.MaterialTextfield.change(mqtt_usr);
-    $("#mqtt_pwd")[0].parentElement.MaterialTextfield.change(mqtt_pwd);
-  } else {
-    window.clearTimeout(rescan_timer);
-  }
-}
-ShowPage(1);
-//Menu-end
-
-//Socket-start
-var socket_ul = document.getElementById("socket_ul");
-var checkboxs = socket_ul.getElementsByClassName("mdl-switch__input");
-var switch_lables = socket_ul.getElementsByClassName("mdl-switch");
-$(".mdl-switch__input").on("click", function() {
-  var sockets_st = "";
-  for (var i = 0; i < checkboxs.length; i++) {
-    sockets_st += (checkboxs[i].checked ? "1," : "0,");
-  }
-  HttpPost("/socket", function (re) {
-  }, sockets_st);
-});
-//Socket-end
-
-//Config-start
-$("#wifi_sel").on("change", function() {
-  var div_custom = $("#div_custom_ssid")[0];
-  var wifi_sel_id = $("input[name='wifi_sel']")[0];
-  var wifi_sel_name = $("#wifi_sel")[0];
-  var custom_ssid = $("#custom_ssid")[0];
-  if (wifi_sel_id.value == "0") {
-    div_custom.hidden = false;
-    custom_ssid.parentElement.MaterialTextfield.change("");
-  } else {
-    div_custom.hidden = true;
-    custom_ssid.parentElement.MaterialTextfield.change(wifi_sel_name.value);
-  }
-});
-
-$("#custom_ap").on("change", function(){
-  $("#div_custom_ssid")[0].hidden = false;
-  $("#div_wifi_sel")[0].hidden = true;
-});
-$("#custom_station").on("change", function(){
-  $("#div_custom_ssid")[0].hidden = true;
-  $("#div_wifi_sel")[0].hidden = false;
-});
-
-function Rescan() {
-  HttpPost("/wifi/scan", function (re) {
-    if (re == "OK") {
-      window.setTimeout(GetScanResult, 1000);
-    } else {
-      ShowToast(re);
+    if(d.idx!==S.pwIdx&&Array.isArray(d.powers)&&d.powers.length){
+      S.pwIdx=d.idx;
+      d.powers.forEach(v=>S.powers.push(v/10));
+      if(S.powers.length>120)S.powers=S.powers.slice(-120);
+      drawChart();
     }
-  });
+    const curP=(typeof d.real_power==='number')?d.real_power:(S.powers.length?S.powers[S.powers.length-1]:0);
+    $('p_val').textContent=curP.toFixed(1);
+    $('w_val').textContent=((d.p_count||0)*0.000000475).toFixed(3);
+    $('i_up').textContent=d.up_time||'-';
+    if(d.mqtt_connected!==undefined)updateBadges(d.mqtt_connected);
+  }catch(e){}
 }
 
-function GetScanResult() {
-  HttpGet("/wifi/scan", function (re) {
-    if (re != "NO") {
-      var wifi_sel_name = $("#wifi_sel").val();
-      if(!wifi_sel_name) {
-        wifi_sel_name = info_station_name;
-      }
-      var wifi_sel_id = $("input[name='wifi_sel']").val();
-      var ret = JSON.parse(re.replace(/'/g, '"')); //TODO: Fix this later
-      if(wifi_sel_id === "0") {
-        var html = "<li class='mdl-menu__item' data-val='0' data-selected='true'>Manual</li>";
-      } else {
-        var html = "<li class='mdl-menu__item' data-val='0'>Manual</li>";
-      }
-      for (var i = 0; i < ret.ssids.length; i++) {
-        if(wifi_sel_name == ret.ssids[i]) {
-          html += "<li class='mdl-menu__item' data-val='"+(i+1)+"' data-selected='true'>"+ret.ssids[i]+"</li>";
-        } else {
-          html += "<li class='mdl-menu__item' data-val='"+(i+1)+"'>"+ret.ssids[i]+"</li>";
+function toggleDateField(){$('tk_date_wrap').style.display=$('tk_week').value==='0'?'block':'none';}
+function initDateTime(){
+  const d=new Date(Date.now()+600000);
+  const p=n=>String(n).padStart(2,'0');
+  $('tk_date').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+  $('tk_time').value=`${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+async function submitTask(ts,skt,on,week){
+  try{
+    const res=await api('/task','POST',`${ts} ${skt} ${on} ${week}`);
+    if(res==='OK'){toast('定时任务已添加');loadTasks();}
+    else toast('添加失败: '+res);
+  }catch(e){toast('请求失败');}
+}
+function addCountdown(mins){
+  const ts=Math.floor(Date.now()/1000)+S.nowOffset+mins*60;
+  submitTask(ts,$('cd_skt').value,$('cd_act').value,0);
+}
+function addCountdownCustom(){
+  const m=parseInt($('cd_custom').value);
+  if(!m||m<1){toast('请输入有效分钟数');return;}
+  addCountdown(m);$('cd_custom').value='';
+}
+function addScheduledTask(){
+  const wk=parseInt($('tk_week').value)||0;
+  const dt=$('tk_date').value,tm=$('tk_time').value;
+  if(!tm){toast('请选择时间');return;}
+  const baseDate=wk===0?dt:new Date().toISOString().slice(0,10);
+  let ts=Math.floor(new Date(baseDate+'T'+tm+':00').getTime()/1000);
+  if(isNaN(ts)){toast('时间格式无效');return;}
+  if(wk===8&&ts<=Math.floor(Date.now()/1000))ts+=86400;
+  submitTask(ts,$('tk_skt').value,$('tk_on').value,wk);
+}
+async function loadTasks(){
+  try{
+    const list=parseJson(await api('/task'));
+    if(!Array.isArray(list)||!list.length){$('task_list').innerHTML='<div class="empty">暂无定时任务</div>';return;}
+    $('task_list').innerHTML=list.map(t=>{
+      const nm=S.names[(t.socket_idx||1)-1]||('插座-'+t.socket_idx);
+      const act=t.on?'开启':'关闭';
+      const wk=WDAYS[t.weekday]||'仅一次';
+      return `<div class="task-item">
+        <div><div class="task-main">${esc(t.prs_time)} · ${esc(nm)}</div><div class="task-sub">${act} · ${wk}</div></div>
+        <button class="btn btn-danger btn-sm" onclick="delTask(${t.timestamp})">删除</button>
+      </div>`;
+    }).join('');
+  }catch(e){}
+}
+async function delTask(ts){
+  try{const r=await api('/task/'+ts,'DELETE');if(r==='OK'){toast('已删除');loadTasks();}}catch(e){toast('删除失败');}
+}
+
+function setNetMode(m){
+  S.netMode=m;
+  $('m_sta').classList.toggle('active',m===1);
+  $('m_ap').classList.toggle('active',m===0);
+  $('w_ssid').value=m===1?S.staSsid:S.apSsid;
+  $('w_pwd').value=m===1?S.staPwd:S.apPwd;
+}
+function togglePw(id){const el=$(id);el.type=el.type==='password'?'text':'password';}
+async function scanWifi(){
+  const btn=$('scan_btn');btn.disabled=true;btn.textContent='扫描中...';
+  try{
+    await api('/wifi/scan','POST','1');
+    for(let i=0;i<10;i++){
+      await new Promise(r=>setTimeout(r,1000));
+      const txt=await api('/wifi/scan');
+      if(txt!=='NO'){
+        const d=parseJson(txt);
+        if(d&&Array.isArray(d.ssids)){
+          const uniq=[...new Set(d.ssids.filter(Boolean))];
+          $('scan_chips').innerHTML=uniq.map(s=>`<span class="chip" onclick="$('w_ssid').value='${esc(s)}'">${esc(s)}</span>`).join('')||'<span class="muted">未扫描到热点</span>';
+          toast('扫描到 '+uniq.length+' 个 Wi-Fi');
         }
-      }
-      ssid_slt.innerHTML = html;
-      getmdlSelect.init(".getmdl-select");
-      rescan_timer = window.setTimeout(Rescan, 20000);
-      return;
-    }
-    window.setTimeout(GetScanResult, 1000);
-  });
-}
-
-$("#mqtt_submit").on("click", function() {
-  var mqtt_addr = $("#mqtt_addr").val();
-  var mqtt_port = $("#mqtt_port").val();
-  var mqtt_usr = $("#mqtt_usr").val();
-  var mqtt_pwd = $("#mqtt_pwd").val();
-  var params = mqtt_addr + " " + mqtt_port + " " + mqtt_usr + " " + mqtt_pwd;
-  HttpPost("/mqtt/config", function (re) {
-    ShowToast(re);
-  }, params);
-});
-
-//Quotation Marks
-function ContainQM(str) {
-  if (str == ""
-      || str.indexOf("'") >= 0
-      || str.indexOf('"') >= 0
-      || str.indexOf(' ') >= 0
-      || str.length > 32) {
-    return true;
-  }
-  return false;
-}
-
-var qm_mess = "Sorry, can't use ' or \" or space or empty.\n\nAlso, length <= 32."
-var le_mess = "Sorry, length < 8."
-
-$("#wifi_submit").on("click", function() {
-  var mode = $("#custom_station").prop("checked") ? 1 : 0;
-  var ssid = $("#custom_ssid").val();
-  var passwd = $("#custom_password").val();
-  if (ContainQM(ssid) || ContainQM(passwd)) {
-    alert(qm_mess);
-    return;
-  }
-  if (passwd.length < 8) {
-    alert(le_mess);
-    return;
-  }
-  var params = mode + " " + ssid + " " + passwd;
-  HttpPost("/wifi/config", function (re) {
-    ShowToast(re);
-  }, params);
-});
-//Config-end
-
-//图表-start
-var ct_data = { series: [ [] ] };
-var ct_chart = new Chartist.Line('.ct-chart', ct_data, {showArea: true, axisY: {position: 'end'}});
-var power_idx = 0;
-var chart_wth = 0;
-var p = document.getElementById("p");
-var w = document.getElementById("w");
-function GetPowerRecord() {
-  HttpPost("/power", function (re) {
-    re = re.replace(/'/g, '"');
-    var power = JSON.parse(re);
-    power_idx = power.idx + 1;
-
-    var x = chart_par.scrollWidth - chart_par.offsetWidth - chart_par.scrollLeft;
-
-    power.powers.forEach(element => {
-      var curr_p = element/10;
-      p.innerHTML = curr_p.toFixed(2);
-      var len = ct_data.series[0].push(curr_p);
-      if (len > 1000) { //最多1000条数据
-        ct_data.series[0].shift();
-      }
-    });
-    chart_wth += power.powers.length;
-    $("#ct-chart").width(chart_wth * 10);
-    ct_chart.update(ct_data);
-    if (power.powers.length != 0 && x < 100) {
-      chart_par.scrollTo(chart_par.scrollWidth, 0);
-    }
-    $("#uptime").html(power.up_time);
-
-    var w_v = (17.1 * power.p_count) / 1000 / 36000;
-    w.innerHTML = w_v.toFixed(2);
-
-    var status_arr = power.sockets.split(",");
-    for (var i = 0; i < status_arr.length; i++) {
-      //checkboxs[i].checked = status_arr[i] == "1";
-      if (status_arr[i] == "1") {
-        switch_lables[i].MaterialSwitch.on();
-      } else {
-        switch_lables[i].MaterialSwitch.off();
+        break;
       }
     }
-
-    window.setTimeout(GetPowerRecord, 3000);
-  }, power_idx.toString());
+  }catch(e){toast('扫描失败');}
+  btn.disabled=false;btn.textContent='扫描 Wi-Fi';
 }
-$(document).ready(function(){
-  GetPowerRecord();
-})
-//图表-end
-
-//定时任务-start
-$("#task_weekday").on("change", function() {
-  if ($("input[name='task_weekday']")[0].value != "0") {
-    $("#task_date")[0].hidden = true;
-  } else {
-    $("#task_date")[0].hidden = false;
-  }
-});
-function GetTimedTask() {
-  HttpGet("/task", function (re) {
-    var tb_html = "\
-    <tr>\
-      <th>时间</th>\
-      <th>插座</th>\
-      <th>开关</th>\
-      <th>循环</th>\
-      <th>操作</th>\
-    </tr>";
-    console.log(re);
-    var tasks = JSON.parse(re);
-    if (tasks.length == 0) {
-      tb_html += "<tr><td colspan='5'>没有定时任务</td></tr>";
-    }
-    for (var i = 0; i < tasks.length; i++) {
-      tb_html += "\
-      <tr>\
-        <td>" + tasks[i].prs_time + "</td>\
-        <td>" + tasks[i].socket_idx + "</td>\
-        <td>" + tasks[i].on + "</td>\
-        <td>" + tasks[i].weekday + "</td>\
-        <td><a href='javascript:DelTimedTask(" + tasks[i].timestamp + ");'>Delete</a></td>\
-      </tr>";
-    }
-    document.getElementById("timed_task_tb").innerHTML = tb_html;
-  });
+async function saveWifi(){
+  const ssid=$('w_ssid').value.trim(),pwd=$('w_pwd').value;
+  if(!ssid){toast('请输入 Wi-Fi 名称');return;}
+  if(S.netMode===0&&pwd.length>0&&pwd.length<8){toast('热点密码至少 8 位');return;}
+  try{
+    await api('/wifi/config','POST',`${S.netMode} ${ssid} ${pwd}`);
+    toast(S.netMode===1?'已保存，设备正在连接新 Wi-Fi':'已切换热点设置');
+  }catch(e){toast('保存失败');}
 }
-GetTimedTask();
-
-var task_date = document.getElementById("task_date");
-var task_time = document.getElementById("task_time");
-//task_date.value = "2020-12-31";
-//task_time.value = "10:08:00";
-task_date.value = (new Date()).Format("yyyy-MM-dd");
-task_time.value = (new Date()).Format("hh:mm:ss");
-function AddTimedTask() {
-  var dat = task_date.value;
-  var tim = task_time.value;
-  var idx = document.getElementById("task_skt_idx").value;
-  var  on = document.getElementById("task_on").checked;
-  var wkd = $("input[name='task_weekday']")[0].value;
-
-  datatime = dat + "T" + tim; // yyyy-MM-ddTHH:mm:ss
-  var prs_time = Math.round(new Date(datatime) / 1000);
-  //prs_time = prs_time + parseInt(sec);
-  on = on ? "1" : "0";
-  var cmd = prs_time + " " + idx + " " + on + " " + wkd;
-  if (cmd.length != 16) {
-    alert("CMD ERROR!");
-    return
-  }
-  HttpPost("/task", function (re) {
-    if (re != "OK") {
-      alert(re);
-      return;
-    }
-    GetTimedTask();
-  }, cmd);
+async function saveMqtt(){
+  const a=$('mq_addr').value.trim(),p=$('mq_port').value.trim()||'1883',u=$('mq_usr').value.trim(),pw=$('mq_pwd').value.trim();
+  try{
+    await api('/mqtt/config','POST',`${a} ${p} ${u} ${pw}`.trim());
+    toast('MQTT 配置已保存，正在重连');
+  }catch(e){toast('保存失败');}
 }
-function DelTimedTask(timestamp) {
-  HttpDel("/task/"+timestamp, function (re) {
-    ShowToast("Delete timed task OK!");
-    GetTimedTask();
-  }, timestamp);
-}
-//定时任务-end
 
-//OTA-start
-function OtaStart() {
-  var ota_url = document.getElementById("ota_url").value;
-  HttpPost("/ota", function (re) {
-    OtaStatus();
-  }, ota_url);
+let otaTm=null;
+async function startOta(){
+  const url=$('ota_url').value.trim();
+  if(!url.startsWith('http://')){toast('请输入以 http:// 开头的固件地址');return;}
+  if(!confirm('确认开始在线升级？升级期间请勿断电！'))return;
+  try{
+    await api('/ota','POST',url);
+    toast('已启动 OTA 升级');
+    clearInterval(otaTm);
+    otaTm=setInterval(async()=>{
+      const p=parseFloat(await api('/ota'));
+      if(!isNaN(p)&&p>=0){
+        $('ota_bar').style.width=Math.min(100,p)+'%';
+        $('ota_pct').textContent=p.toFixed(1)+'%';
+        if(p>=100){clearInterval(otaTm);toast('升级完成，设备正在重启');}
+      }
+    },1000);
+  }catch(e){toast('升级请求失败');}
 }
-var ota_status = document.querySelector('#ota_status');
-ota_status.addEventListener('mdl-componentupgraded', function() {
-  this.MaterialProgress.setProgress(0);
-});
-function OtaStatus() {
-  HttpGet("/ota", function (re) {
-    var percent = parseInt(re);
-    //console.log(re + " " + parseInt(re));
-    ota_status.MaterialProgress.setProgress(percent);
-    if (percent < 0) {
-      location.reload();
-    }
-    window.setTimeout(OtaStatus, 1000);
-  });
+async function loadLog(){try{$('sys_log').textContent=(await api('/log'))||'暂无日志';}catch(e){}}
+async function rebootDev(){
+  if(!confirm('确定要重启设备吗？'))return;
+  try{await api('/system/reboot','POST','1');toast('设备正在重启...');}catch(e){toast('重启指令已发送');}
 }
-//OTA-end
+async function resetDev(){
+  if(!confirm('警告：将清除 Wi-Fi、MQTT、插座名称和定时任务并恢复出厂设置，继续吗？'))return;
+  try{await api('/system/reset','POST','1');toast('已恢复出厂设置，设备将重启进入热点模式');}catch(e){toast('重置指令已发送');}
+}
 
-//日志-start
-var sys_log = document.getElementById("sys_log");
-var log_div = document.getElementsByClassName("sys-log")[0];
-function GetSysLog() {
-  HttpGet("/log", function (re) {
-    sys_log.innerHTML = re;
-    log_div.scrollTo(0, log_div.scrollHeight);
-  });
-}
-GetSysLog();
-//日志-end
+$('theme_btn').onclick=()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const next=cur==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  localStorage.setItem('ztc1_theme',next);
+};
+const savedTheme=localStorage.getItem('ztc1_theme');
+if(savedTheme)document.documentElement.setAttribute('data-theme',savedTheme);
 
+renderSockets();initDateTime();loadStatus();pollPower();
+setInterval(pollPower,2000);
 </script>
-  </body>
+</body>
 </html>

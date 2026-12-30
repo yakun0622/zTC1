@@ -51,8 +51,20 @@
 static bool is_http_init;
 static bool is_handlers_registered;
 const struct httpd_wsgi_call g_app_handlers[];
-char power_info_json[1552] = { 0 };
-char up_time[16] = "00:00:00";
+char power_info_json[1600] = { 0 };
+char up_time[24] = "00:00:00";
+
+static void SanitizeJsonField(char *s)
+{
+    if (!s) return;
+    for (; *s; s++)
+    {
+        if (*s == '"' || *s == '\\' || *s == '\r' || *s == '\n')
+        {
+            *s = ' ';
+        }
+    }
+}
 
 /*
 void GetPraFromUrl(char* url, char* pra, char* val)
@@ -118,38 +130,7 @@ exit:
 static int HttpGetAssets(httpd_request_t *req)
 {
     OSStatus err = kNoErr;
-
-    char* file_name = strstr(req->filename, "/assets/");
-    if (!file_name)
-    {
-        http_log("HttpGetAssets url[%s] err", req->filename);
-        return err;
-    }
-    //http_log("HttpGetAssets url[%s] file_name[%s]", req->filename, file_name);
-
-    int total_sz = 0;
-    const unsigned char* file_data = NULL;
-    const char* content_type = HTTP_CONTENT_JS_ZIP;
-    if (strcmp(file_name + 8, "js_pack.js") == 0)
-    {
-        total_sz = sizeof(js_pack);
-        file_data = js_pack;
-    }
-    else if (strcmp(file_name + 8, "css_pack.css") == 0)
-    {
-        total_sz = sizeof(css_pack);
-        file_data = css_pack;
-        content_type = HTTP_CONTENT_CSS_ZIP;
-    }
-
-    if (total_sz == 0) return err;
-
-    err = httpd_send_all_header(req, HTTP_RES_200, total_sz, content_type);
-    require_noerr_action(err, exit, http_log("ERROR: Unable to send http assets headers."));
-
-    err = httpd_send_body(req->sock, file_data, total_sz);
-    require_noerr_action(err, exit, http_log("ERROR: Unable to send http assets body."));
-
+    send_http("", 0, exit, &err);
 exit:
     return err;
 }
@@ -157,17 +138,93 @@ exit:
 static int HttpGetTc1Status(httpd_request_t *req)
 {
     char* sockets = GetSocketStatus();
-    char* tc1_status = malloc(512);
-    sprintf(tc1_status, TC1_STATUS_JSON, sockets, ip_status.mode,
+    char* tc1_status = malloc(1280);
+    char names_buf[SOCKET_NUM * (SOCKET_NAME_LENGTH + 4) + 8] = { 0 };
+    char *p = names_buf;
+    int i;
+    for (i = 0; i < SOCKET_NUM; i++)
+    {
+        char tmp_name[SOCKET_NAME_LENGTH];
+        if (user_config->socket_name[i][0] == 0)
+            sprintf(tmp_name, "插座-%d", i + 1);
+        else
+        {
+            strncpy(tmp_name, user_config->socket_name[i], SOCKET_NAME_LENGTH - 1);
+            tmp_name[SOCKET_NAME_LENGTH - 1] = 0;
+            SanitizeJsonField(tmp_name);
+        }
+        p += sprintf(p, "%s\"%s\"", i == 0 ? "" : ",", tmp_name);
+    }
+
+    sprintf(tc1_status, TC1_STATUS_JSON, sockets, names_buf, ip_status.mode,
         sys_config->micoSystemConfig.ssid, sys_config->micoSystemConfig.user_key,
         user_config->ap_name, user_config->ap_key, MQTT_SERVER, MQTT_SERVER_PORT, MQTT_SERVER_USR, MQTT_SERVER_PWD,
-        VERSION, ip_status.ip, ip_status.mask, ip_status.gateway, 0L);
+        UserMqttIsConnect() ? 1 : 0,
+        VERSION, str_mac, sys_config->micoSystemConfig.name,
+        ip_status.ip, ip_status.mask, ip_status.gateway, (long)time(NULL), 0L);
 
     OSStatus err = kNoErr;
     send_http(tc1_status, strlen(tc1_status), exit, &err);
 
 exit:
     if (tc1_status) free(tc1_status);
+    return err;
+}
+
+static int HttpSetSocketName(httpd_request_t *req)
+{
+    OSStatus err = kNoErr;
+    char buf[64] = { 0 };
+    err = httpd_get_data(req, buf, sizeof(buf) - 1);
+    require_noerr(err, exit);
+
+    int idx = -1;
+    char *space = strchr(buf, ' ');
+    if (space != NULL)
+    {
+        *space = 0;
+        idx = atoi(buf);
+        char *name = space + 1;
+        SanitizeJsonField(name);
+        if (idx >= 0 && idx < SOCKET_NUM && name[0] != 0)
+        {
+            strncpy(user_config->socket_name[idx], name, SOCKET_NAME_LENGTH - 1);
+            user_config->socket_name[idx][SOCKET_NAME_LENGTH - 1] = 0;
+            mico_system_context_update(sys_config);
+            if (UserMqttIsConnect())
+            {
+                UserMqttHassAuto(idx + 1);
+            }
+            send_http("OK", 2, exit, &err);
+            return err;
+        }
+    }
+    send_http("NO", 2, exit, &err);
+exit:
+    return err;
+}
+
+static int HttpSystemReboot(httpd_request_t *req)
+{
+    OSStatus err = kNoErr;
+    send_http("OK", 2, exit, &err);
+    mico_rtos_thread_msleep(300);
+    MicoSystemReboot();
+exit:
+    return err;
+}
+
+static int HttpSystemReset(httpd_request_t *req)
+{
+    OSStatus err = kNoErr;
+    appRestoreDefault_callback(user_config, sizeof(user_config_t));
+    sys_config->micoSystemConfig.ssid[0] = 0;
+    sys_config->micoSystemConfig.user_key[0] = 0;
+    mico_system_context_update(sys_config);
+    send_http("OK", 2, exit, &err);
+    mico_rtos_thread_msleep(300);
+    MicoSystemReboot();
+exit:
     return err;
 }
 
@@ -212,7 +269,7 @@ static int HttpGetPowerInfo(httpd_request_t *req)
 
     char* powers = GetPowerRecord(idx);
     char* sockets = GetSocketStatus();
-    sprintf(power_info_json, POWER_INFO_JSON, sockets, power_record.idx, PW_NUM, p_count, powers, up_time);
+    sprintf(power_info_json, POWER_INFO_JSON, sockets, power_record.idx, PW_NUM, p_count, real_time_power / 10, powers, up_time, UserMqttIsConnect() ? 1 : 0);
     send_http(power_info_json, strlen(power_info_json), exit, &err);
 exit:
     return err;
@@ -232,15 +289,15 @@ static int HttpSetWifiConfig(httpd_request_t *req)
     OSStatus err = kNoErr;
 
     int buf_size = 97;
-    char *buf = malloc(buf_size);
+    char *buf = calloc(1, buf_size);
     int mode = -1;
-    char *wifi_ssid = malloc(32);
-    char *wifi_key = malloc(32);
+    char *wifi_ssid = calloc(1, 33);
+    char *wifi_key = calloc(1, 33);
 
-    err = httpd_get_data(req, buf, buf_size);
+    err = httpd_get_data(req, buf, buf_size - 1);
     require_noerr(err, exit);
 
-    sscanf(buf, "%d %s %s", &mode, wifi_ssid, wifi_key);
+    sscanf(buf, "%d %32s %32s", &mode, wifi_ssid, wifi_key);
     if (mode == 1)
     {
         WifiConnect(wifi_ssid, wifi_key);
@@ -290,13 +347,18 @@ static int HttpSetMqttConfig(httpd_request_t *req)
 {
     OSStatus err = kNoErr;
 
-    int buf_size = 97;
-    char *buf = malloc(buf_size);
+    int buf_size = 160;
+    char *buf = calloc(1, buf_size);
 
-    err = httpd_get_data(req, buf, buf_size);
+    err = httpd_get_data(req, buf, buf_size - 1);
     require_noerr(err, exit);
 
-    sscanf(buf, "%s %d %s %s", MQTT_SERVER, &MQTT_SERVER_PORT, MQTT_SERVER_USR, MQTT_SERVER_PWD);
+    memset(MQTT_SERVER, 0, SETTING_MQTT_STRING_LENGTH_MAX);
+    MQTT_SERVER_PORT = 0;
+    memset(MQTT_SERVER_USR, 0, SETTING_MQTT_STRING_LENGTH_MAX);
+    memset(MQTT_SERVER_PWD, 0, SETTING_MQTT_STRING_LENGTH_MAX);
+
+    sscanf(buf, "%31s %d %31s %31s", MQTT_SERVER, &MQTT_SERVER_PORT, MQTT_SERVER_USR, MQTT_SERVER_PWD);
     mico_system_context_update(sys_config);
 
     send_http("OK", 2, exit, &err);
@@ -331,9 +393,9 @@ static int HttpAddTask(httpd_request_t *req)
 {
     OSStatus err = kNoErr;
 
-    //1577369623 4 0
-    char buf[16] = { 0 };
-    err = httpd_get_data(req, buf, 16);
+    //1577369623 4 0 0
+    char buf[32] = { 0 };
+    err = httpd_get_data(req, buf, sizeof(buf) - 1);
     require_noerr(err, exit);
 
     pTimedTask task = NewTask();
@@ -398,8 +460,8 @@ exit:
 static int OtaStart(httpd_request_t *req)
 {
     OSStatus err = kNoErr;
-    char buf[64] = { 0 };
-    err = httpd_get_data(req, buf, 64);
+    char buf[256] = { 0 };
+    err = httpd_get_data(req, buf, sizeof(buf) - 1);
     require_noerr(err, exit);
 
     http_log("OtaStart ota_url[%s]", buf);
@@ -414,6 +476,7 @@ const struct httpd_wsgi_call g_app_handlers[] = {
     { "/", HTTPD_HDR_DEFORT, 0, HttpGetIndexPage, NULL, NULL, NULL },
     { "/demo", HTTPD_HDR_DEFORT, 0, HttpGetDemoPage, NULL, NULL, NULL },
     { "/assets", HTTPD_HDR_ADD_SERVER|HTTPD_HDR_ADD_CONN_CLOSE, APP_HTTP_FLAGS_NO_EXACT_MATCH, HttpGetAssets, NULL, NULL, NULL },
+    { "/socket/name", HTTPD_HDR_DEFORT, 0, NULL, HttpSetSocketName, NULL, NULL },
     { "/socket", HTTPD_HDR_DEFORT, 0, NULL, HttpSetSocketStatus, NULL, NULL },
     { "/status", HTTPD_HDR_DEFORT, 0, HttpGetTc1Status, NULL, NULL, NULL },
     { "/power", HTTPD_HDR_DEFORT, 0, HttpGetPowerInfo, HttpGetPowerInfo, NULL, NULL },
@@ -423,6 +486,8 @@ const struct httpd_wsgi_call g_app_handlers[] = {
     { "/log", HTTPD_HDR_DEFORT, 0, HttpGetLog, NULL, NULL, NULL },
     { "/task", HTTPD_HDR_DEFORT, APP_HTTP_FLAGS_NO_EXACT_MATCH, HttpGetTasks, HttpAddTask, NULL, HttpDelTask },
     { "/ota", HTTPD_HDR_DEFORT, 0, Otastatus, OtaStart, NULL, NULL },
+    { "/system/reboot", HTTPD_HDR_DEFORT, 0, NULL, HttpSystemReboot, NULL, NULL },
+    { "/system/reset", HTTPD_HDR_DEFORT, 0, NULL, HttpSystemReset, NULL, NULL },
 };
 
 static int g_app_handlers_no = sizeof(g_app_handlers)/sizeof(struct httpd_wsgi_call);

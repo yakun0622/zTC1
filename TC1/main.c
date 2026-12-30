@@ -39,6 +39,7 @@ void appRestoreDefault_callback(void * const user_config_data, uint32_t size)
     for (i = 0; i < SOCKET_NUM; i++)
     {
         userConfigDefault->socket_status[i] = 1;
+        sprintf(userConfigDefault->socket_name[i], "插座-%d", i + 1);
     }
     for (i = 0; i < MAX_TASK_NUM; i++)
     {
@@ -109,7 +110,7 @@ int application_start(void)
     WifiInit();
     if (!open_ap)
     {
-        if (sys_config->micoSystemConfig.reserved != NOTIFY_STATION_UP)
+        if (sys_config->micoSystemConfig.ssid[0] == 0)
         {
             ApInit(true);
         }

@@ -462,15 +462,22 @@ void UserMqttHassAuto(char socket_id)
     topic_buf = (char *) malloc(64);
     if (send_buf != NULL && topic_buf != NULL)
     {
+        char default_name[32] = { 0 };
+        const char *disp_name = user_config->socket_name[(int)socket_id];
+        if (disp_name[0] == 0)
+        {
+            sprintf(default_name, "TC1_%s_Socket_%d", str_mac + 8, socket_id + 1);
+            disp_name = default_name;
+        }
         sprintf(topic_buf, "homeassistant/switch/%s/socket_%d/config", str_mac, socket_id);
         sprintf(send_buf, 
-            "{\"name\":\"TC1_%s_Socket_%d\","
+            "{\"name\":\"%s\","
             "\"uniq_id\":\"%s_s%d\","
             "\"stat_t\":\"homeassistant/switch/%s/socket_%d/state\","
             "\"cmd_t\":\"device/ztc1/set\","
             "\"pl_on\":\"set socket %s %d 1\","
             "\"pl_off\":\"set socket %s %d 0\"}",
-            str_mac+8, socket_id+1, str_mac, socket_id, str_mac, socket_id, str_mac, socket_id, str_mac, socket_id);
+            disp_name, str_mac, socket_id, str_mac, socket_id, str_mac, socket_id, str_mac, socket_id);
         UserMqttSendTopic(topic_buf, send_buf, 1);
     }
     if (send_buf)
@@ -507,7 +514,7 @@ char send_buf[32] = { 0 };
 void UserMqttHassPower(void)
 {
     sprintf(topic_buf, "homeassistant/sensor/%s/power/state", str_mac);
-    sprintf(send_buf, "{\"power\":\"%.3f\"}", real_time_power/10);
+    sprintf(send_buf, "{\"power\":\"%.1f\"}", real_time_power/10);
     UserMqttSendTopic(topic_buf, send_buf, 0);
 }
 
