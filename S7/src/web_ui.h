@@ -331,7 +331,7 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
 
 <script>
 const $=id=>document.getElementById(id);
-let CFG={users:[],active:0,auto:1,tol:5};
+let CFG={users:[],active:0,auto:1,tol:5},OTA_BUSY=false;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400);}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function togglePw(id){const e=$(id);e.type=e.type==='password'?'text':'password';}
@@ -447,6 +447,7 @@ async function saveMqtt(){await postForm('/api/save',{mh:$('c_mh').value,mp:$('c
 async function saveMisc(){await postForm('/api/save',{hp:$('c_hp').value,hmax:$('c_hmax').value,op:$('c_op').value});toast('硬件设置已保存');}
 async function saveCal(){await postForm('/api/save',{baud:$('c_baud').value,whi:$('c_whi').value,wlo:$('c_wlo').value,wdiv:$('c_wdiv').value,woff:$('c_woff').value,zs:$('c_zs').value,zo:$('c_zo').value});toast('校准参数已保存');}
 async function pollState(){
+  if(OTA_BUSY)return;
   try{
     const d=await (await fetch('/api/state')).json();
     $('ver_badge').textContent='v'+(d.version||'1.1.0');
@@ -488,11 +489,21 @@ function uploadOta(){
   const f=$('ota_file').files[0];if(!f){toast('请先选择 .bin 固件');return;}
   if(!confirm(`确认上传 ${f.name} 进行升级？`))return;
   const btn=$('ota_btn');btn.disabled=true;btn.textContent='上传升级中...';
-  const fd=new FormData();fd.append('update',f,f.name);
+  OTA_BUSY=true;
+  const fd=new FormData();fd.append('firmware',f,f.name);
   const xhr=new XMLHttpRequest();xhr.open('POST','/update',true);
   xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.min(99,e.loaded*100/e.total);$('ota_bar').style.width=p.toFixed(1)+'%';$('ota_pct').textContent=p.toFixed(1)+'%';}};
-  xhr.onload=()=>{if(xhr.status===200){$('ota_bar').style.width='100%';$('ota_pct').textContent='100%';toast('升级成功，设备正在重启...');}else{toast('升级失败: '+xhr.status);btn.disabled=false;btn.textContent='上传固件升级';}};
-  xhr.onerror=()=>{toast('上传中断');btn.disabled=false;btn.textContent='上传固件升级';};
+  xhr.onload=()=>{
+    if(xhr.status===200&&xhr.responseText.indexOf('Success')!==-1){
+      $('ota_bar').style.width='100%';$('ota_pct').textContent='100%';
+      toast('升级成功，设备正在重启...');
+    }else{
+      OTA_BUSY=false;
+      toast('升级失败: '+(xhr.responseText.replace(/<[^>]+>/g,'').trim()||xhr.status));
+      btn.disabled=false;btn.textContent='上传固件升级';
+    }
+  };
+  xhr.onerror=()=>{OTA_BUSY=false;toast('上传中断');btn.disabled=false;btn.textContent='上传固件升级';};
   xhr.send(fd);
 }
 async function rebootDev(){if(!confirm('确定重启设备吗？'))return;await fetch('/api/reboot',{method:'POST'});toast('正在重启...');}
