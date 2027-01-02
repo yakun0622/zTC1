@@ -127,7 +127,7 @@ nav.tabbar svg{width:21px;height:21px;fill:currentColor}
   <div class="hdr">
     <div class="brand">
       <h1>斐讯 S7 体脂秤</h1>
-      <span class="badge" id="ver_badge">v1.1.0</span>
+      <span class="badge" id="ver_badge">v1.1.1</span>
     </div>
     <nav class="topnav">
       <button class="active" onclick="goTab(1)">测量</button>

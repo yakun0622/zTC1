@@ -16,7 +16,7 @@
 //  Hardware: CS1258 BIA AFE + MCU UART + Heater + Web UI
 //  License:  MIT
 // ============================================================
-#define FW_VERSION "1.1.0"
+#define FW_VERSION "1.1.1"
 
 #if __has_include("config.h")
 #include "config.h"
@@ -1101,8 +1101,9 @@ void setup() {
   pinMode(PIN_CS,OUTPUT);pinMode(PIN_CLK,OUTPUT);pinMode(PIN_DIO,INPUT);
   digitalWrite(PIN_CS,HIGH);digitalWrite(PIN_CLK,HIGH);
   WiFi.mode(WIFI_STA);WiFi.hostname(S7_DEVICE_ID);
-  if(cfg.ssid[0])WiFi.begin(cfg.ssid,cfg.pass);
-  startAP();setupWeb();setupOTA();
+  if(cfg.ssid[0]) WiFi.begin(cfg.ssid,cfg.pass);
+  else startAP();
+  setupWeb();setupOTA();
   memset(&rx,0,sizeof(rx));memset(&m,0,sizeof(m));
 }
 
@@ -1118,14 +1119,17 @@ void loop() {
   }
   connectMqtt(); mqtt.loop(); web.handleClient(); ArduinoOTA.handle(); uartPoll();
 
-  // Auto-close AP once WiFi STA is connected
+  // Auto-manage AP: stay pure STA when connected, fallback to AP if disconnected > 15s
   static uint32_t staConnectedSince = 0;
+  static uint32_t staDisconnectedSince = 0;
   if (WiFi.status() == WL_CONNECTED) {
+    staDisconnectedSince = 0;
     if (staConnectedSince == 0) staConnectedSince = millis();
-    if (apOn && millis() - staConnectedSince > 10000) stopAP();  // 10s grace period
+    if (apOn && millis() - staConnectedSince > 3000) stopAP();
   } else {
     staConnectedSince = 0;
-    if (!apOn && cfg.ssid[0] && millis() > 60000) startAP();  // re-open AP if WiFi lost after 60s
+    if (staDisconnectedSince == 0) staDisconnectedSince = millis();
+    if (!apOn && (!cfg.ssid[0] || millis() - staDisconnectedSince > 15000)) startAP();
   }
 
   // Heater auto-off
